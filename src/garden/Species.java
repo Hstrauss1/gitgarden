@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Each species tweaks the generator's inputs, its colours, and how it copes with weather.
+ * Each plant type tweaks the generator's inputs, its colours, and how it copes with weather.
+ * Four are bonsai trees; Rose and Tomato are non-tree plants (a flowering shrub and a vegetable).
  * Colours are web hex strings so the model has no JavaFX dependency.
  */
 public enum Species {
@@ -25,7 +26,15 @@ public enum Species {
             "aphids", "scale insects"),
     PINE   ("Pine",             new String[]{"^", "&"},  2,   -1, "#ecd6a6", "#cfaa74", "#6ff0b0", "#38c98a",
             1.0,        0.0,  1.0,         1.5,  0.0,   0.8,   15,    "Wind- and frost-proof, roots rot in floods",
-            "pine beetles", "aphids");
+            "pine beetles", "aphids"),
+    // The two non-tree plants: a much lower life makes the generator grow a short, bushy plant
+    // instead of a tree, and the stems are green rather than bark-coloured.
+    ROSE   ("Rose",             new String[]{"@", "&"},  -9,   2, "#9fd67a", "#5f9e45", "#ff7aa2", "#e8336b",
+            1.3,        1.5,  0.9,         0.3,  1.0,   1.0,   20,    "Flowering shrub: hates wet feet and wind, aphids love it",
+            "aphids", "spider mites", "japanese beetles"),
+    TOMATO ("Tomato",           new String[]{"o", "&"},  -8,   2, "#a8de7e", "#62a148", "#ff6a4a", "#d93a24",
+            1.6,        2.0,  1.3,         0.3,  3.0,   0.6,   30,    "Vegetable: very thirsty, loves heat, killed fast by frost",
+            "hornworms", "whiteflies", "aphids");
 
     public final String displayName;
     public final String[] leaves;

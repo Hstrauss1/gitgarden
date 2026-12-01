@@ -88,7 +88,7 @@ A grader's own script works with no imports: `GardenSimulationAPI` is in the def
 
 | Method | What it does |
 |---|---|
-| `initializeGarden()` | Starts the clock (day 1) and plants the garden from `garden-config.json`. Missing or broken config → the built-in 40 trees, with a warning in the log. Always plants every variety and at least 10 plants. Calling it again starts a fresh run and a fresh `log.txt`. |
+| `initializeGarden()` | Starts the clock (day 1) and plants the garden from `garden-config.json`. Missing or broken config → the built-in garden (10 of each of the 6 plant types), with a warning in the log. Always plants every variety and at least 10 plants. Calling it again starts a fresh run and a fresh `log.txt`. |
 | `getPlants()` | `"plants"` (names), `"waterRequirement"` (mm/day) and `"parasites"` (lists of names), one entry per **plant type that still has a living plant**. |
 | `rain(int mm)` | Rain falls evenly over the rest of the day; the soil doesn't dry while it rains. Each bed gains 30 moisture points per *daily water requirement* of rain, so 10 mm is a full day's water for a juniper but less than half for a maple. Back to dry weather when the day ends unless it rains again. |
 | `temperature(int °F)` | Sets the day's temperature; back to 68°F when the day ends. 95°F and up dries the soil 3x faster (sprinklers keep up). Beds above 40°C (104°F) cause heat stress. |
@@ -106,6 +106,8 @@ running. Calling any method before `initializeGarden()` initializes the garden f
 | Cherry Blossom | 20 | aphids, caterpillars, spider mites | heat (1.5/s), frost |
 | Japanese Maple | 25 | aphids, scale insects | heat (2/s), thirsty in heatwaves |
 | Pine | 15 | pine beetles, aphids | roots rot when waterlogged in rain |
+| Rose (non-tree) | 20 | aphids, spider mites, japanese beetles | wind, frost, mild root rot (0.3/s) |
+| Tomato (non-tree) | 30 | hornworms, whiteflies, aphids | frost (3/s), wind, mild root rot (0.3/s); copes well with heat |
 
 ## Time
 

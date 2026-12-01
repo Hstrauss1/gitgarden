@@ -41,9 +41,9 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 
 | ID | Requirement |
 |---|---|
-| F1 | The garden has 40 plots (8 per row × 5 rows) inside a fence. Each plot grows one tree. |
+| F1 | The garden has 40 plots (8 per row × 5 rows) inside a fence. Each plot grows one plant: a bonsai tree, or one of the non-tree plants. |
 | F2 | Trees are generated procedurally with the cbonsai branching algorithm, seeded per plot, so every tree is different. **Life** and **Multiplier** settings change the size and branching of new trees. |
-| F3 | Four species (Juniper, Cherry Blossom, Japanese Maple, Pine) react differently to drought, wind, rain, root rot and frost. |
+| F3 | Six plant types react differently to drought, wind, rain, root rot, frost and heat: four bonsai trees (Juniper, Cherry Blossom, Japanese Maple, Pine) and two non-tree plants, Rose (a flowering shrub) and Tomato (a vegetable), which grow as low bushes. |
 | F4 | Each plot tracks soil moisture (0-100%), health (0-100) and a state: GROWING, WILTING, MATURE, DEAD or EMPTY. |
 | F5 | A game clock turns time into hours, days (10 s), 30-day months, seasons and 12-month years. Seasons change the weather odds, growth rate, soil drying and pest numbers. |
 | F6 | A weather system produces random Clear, Rain, Drought and Windstorm events. Their odds depend on the season. |
@@ -66,9 +66,9 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | F23 | **Rare events:** a Hellfire Rider occasionally rides along one row and sets its trees on fire. A burning tree loses 7 health/s and its soil dries fast; sprinklers, rain or a click of water put the fire out. |
 | F24 | **Rare events:** a Green Brute occasionally smashes 3-5 trees (45 health each). The gardener can calm him with 5 clicks. Both events can also be triggered from the menu. |
 | F25 | **Garden Simulation API:** `GardenSimulationAPI` has `initializeGarden()`, `getPlants()`, `rain(int)`, `temperature(int)`, `parasite(String)` and `getState()` exactly as the API document specifies, plus `parasites(String)` and `getStatus()`, the names its example script uses. It runs with no GUI, and a copy in the default package means a script needs no imports. |
-| F26 | **Config file:** `initializeGarden()` plants the garden from `garden-config.json` (`{"plants": [{"name": ..., "amount": ...}]}`). Every variety is always planted, and there are always at least 10 plants. A missing or broken file falls back to 10 of each species; unknown names and bad amounts are skipped. Each fix is logged as a warning. |
+| F26 | **Config file:** `initializeGarden()` plants the garden from `garden-config.json` (`{"plants": [{"name": ..., "amount": ...}]}`). Every variety is always planted, and there are always at least 10 plants. A missing or broken file falls back to 10 of each plant type (60 plants); unknown names and bad amounts are skipped. Each fix is logged as a warning. |
 | F27 | **API time:** `initializeGarden()` starts day 1. Each real hour is one simulated day of 40 steps (0.25 simulated seconds each). A background clock keeps the garden and the log moving between calls, and every call first catches up with the clock. Health carries over from day to day. |
-| F28 | **Rain:** `rain(mm)` falls evenly over the rest of the day. Each bed gains 30 moisture points per daily water requirement of rain (Juniper 10 mm, Pine 15, Cherry Blossom 20, Japanese Maple 25), and the soil doesn't dry while it rains. The next day is dry unless it rains again. |
+| F28 | **Rain:** `rain(mm)` falls evenly over the rest of the day. Each bed gains 30 moisture points per daily water requirement of rain (Juniper 10 mm, Pine 15, Cherry Blossom 20, Rose 20, Japanese Maple 25, Tomato 30), and the soil doesn't dry while it rains. The next day is dry unless it rains again. |
 | F29 | **Temperature:** `temperature(°F)` sets the day's temperature (40-120°F expected), and it goes back to 68°F when the day ends. At 95°F and above the soil dries 3x faster. Beds above 40°C (104°F) cause heat stress, which hurts each species differently. |
 | F30 | **Parasites:** `parasite(name)` infests every living plant whose species is vulnerable to it. Names match ignoring case, spaces, `-`/`_` and a plural "s". An infestation eats 3 health/s × severity (30 a day), and the plant can't heal while it feeds. A repeat infestation raises the severity, up to 2. |
 | F31 | **API modules:** four modules run every step: Watering (shared with the GUI), **Drainage** (a bed's drain opens above 93% moisture and closes below 85%, removing up to 8 points/s), **Climate control** (heating cables below 37°F add 8°C; a shade cloth and misting above 95°F take off 6°C) and **Parasite control** (finds an infestation after 1 s, then sprays every 1 s, each spray killing 40%). Spraying never restores health. |
@@ -651,6 +651,9 @@ The assignment asks for requirements gathered from gardening books, a gardener a
 | Winter care | Most trees die not of cold but of drying out in sun and wind while the root ball is frozen; protect roots and shelter from wind. ([Bonsai Empire: overwintering](https://www.bonsaiempire.com/basics/bonsai-care/overwintering)) | The Heating module warms the beds (the roots), not the air (F12). Wind damages tender species (F3). |
 | Aphids | Monitor leaf undersides; wash aphids off or use insecticidal soap or oil; avoid spraying drought-stressed plants or in very hot weather. ([UC IPM: aphids](https://ipm.ucanr.edu/home-and-landscape/aphids/)) | Parasite control detects first, then sprays repeatedly, and a spray kills pests but repairs nothing: "spraying never heals" (F30, F31). |
 | Spider mites | They damage leaves by sucking out cell contents; insecticidal soap or oil controls them; broad insecticides can kill their predators and make outbreaks worse. ([UC IPM: spider mites](https://ipm.ucanr.edu/home-and-landscape/spider-mites/)) | Damage continues every hour an infestation feeds, and the plant cannot heal until it is cleared (F30). |
+| Rose care | Roses need regular watering, but overwatering or poor drainage invites root disease; let about half the soil water be used between waterings. ([UC IPM: roses, cultural practices](https://ipm.ucanr.edu/home-and-landscape/roses-cultural-practices-and-weed-control/)) | Rose needs 20 mm/day and its roots rot in waterlogged soil, though slowly (0.3/s), because drainage is the real defence (F3, F28). |
+| Rose pests | Aphids, spider mites, thrips, and chewing beetles and caterpillars are the main rose pests; handpicking, water sprays, natural enemies, then soap or oil if needed. ([UC IPM: roses, insects and mites](https://ipm.ucanr.edu/home-and-landscape/roses-insects-and-mites/)) | Rose is vulnerable to aphids, spider mites and Japanese beetles (F30). |
+| Whiteflies | Sap-sucking nymphs yellow the leaves and leave sticky honeydew; control with natural enemies, hosing, sticky traps and soap or oil, avoiding broad-spectrum insecticides. ([UC IPM: whiteflies](https://ipm.ucanr.edu/home-and-landscape/whiteflies/)) | Tomato is vulnerable to whiteflies, and parasite control treats them like any other infestation (F30). |
 | Scales, bark beetles | UC IPM publishes separate Pest Notes for scales and for bark beetles. ([UC IPM Pest Notes library](https://ipm.ucanr.edu/PMG/PESTNOTES/index.html)) | Scale insects (juniper, maple) and pine beetles (pine) are in each species' list of parasites (F30). |
 
 ### 9.2 Where the model deliberately simplifies
@@ -658,16 +661,30 @@ The assignment asks for requirements gathered from gardening books, a gardener a
 - **Pests are harsher than in real gardens.** UC IPM notes that aphids rarely kill established plants, but the simulation lets an untreated infestation kill a plant in about 3½ days. This is deliberate: graders must be able to see within a 24-day run that pest control matters (NF2, NF11).
 - **Which tree is thirstiest.** Bonsai Empire describes cherry as needing a lot of water in the growing season, but the model gives Japanese maple the highest requirement (25 mm/day against cherry's 20). A future change could swap them.
 - **Spraying in heat.** UC IPM advises against spraying drought-stressed plants or in very hot weather. Parasite control sprays whatever the temperature; holding off on hot days would be a realistic improvement.
+- **Tomato numbers are not yet sourced.** Tomato's high water need (30 mm/day), strong frost damage, good heat tolerance and the hornworm parasite come from general gardening knowledge, not a cited source. The gardener interview (9.3) should confirm or correct them.
+- **Non-tree plants share the tree generator.** Rose and Tomato are drawn by the same cbonsai generator with a much shorter life, so they look like low bushes rather than true shrubs or vines.
 - **Time.** A day lasts 10 simulated seconds, so growth, healing and pest damage are scaled to be visible in minutes rather than weeks.
 
 ### 9.3 Gardener interview (to be completed by the team)
 
-Not done yet. A team member should interview a gardener (a nursery worker, a bonsai club member, or a campus grounds keeper), write down their name, role and the date, and record the answers here. Suggested questions:
+Not done yet. A team member should interview a gardener (a nursery worker, a bonsai club member, or a campus grounds keeper) for about 15 minutes, and fill in the tables below. Ask permission before using their name; "a nursery worker in Santa Clara" is enough if they'd rather not be named.
 
-- How do you decide when to water, and what signs show a tree is too dry or too wet?
-- Which of these trees (juniper, pine, Japanese maple, cherry) need the most water, and which suffer most in heat or frost?
-- Which pests do you see most on each, and how quickly do they do real damage?
-- How do you treat an infestation, and how long does a plant take to recover afterwards?
-- What would you want an automated garden to alert you about first?
+**Interviewee:** name or description · role · years of experience · date · in person / phone / email
 
-Each answer that changes a number in the model (a water requirement, a damage rate, a threshold) should be noted here next to the feature it affects.
+**Questions and answers**
+
+| # | Question | Answer | Model feature it checks |
+|---|---|---|---|
+| 1 | How do you decide when to water, and what signs show a plant is too dry or too wet? | | Watering thresholds 30% / 90% (F11), drainage 93% / 85% (F31) |
+| 2 | Of juniper, pine, Japanese maple, cherry, rose and tomato, which need the most water, and which the least? | | Water requirements (F28): Juniper 10, Pine 15, Cherry 20, Rose 20, Maple 25, Tomato 30 mm/day |
+| 3 | Which of them suffer most in a heatwave, and which in frost? How fast does frost kill a tomato? | | Heat and frost damage per species (F3, F29) |
+| 4 | Which pests do you see most on each plant? Are hornworms and whiteflies the main tomato pests? | | Parasite lists (F30) |
+| 5 | How quickly does an untreated infestation do real damage, and how do you treat it? | | Infestation damage 30/day (F30), spraying (F31) |
+| 6 | After treatment, how long does a plant take to look healthy again? | | Healing rate (20 health a day) |
+| 7 | What would you want an automated garden to alert you about first? | | Log levels (ALERT vs WARN), F18 |
+
+**What we changed because of the interview**
+
+| Answer # | Change to the model (feature, old value → new value) | Commit |
+|---|---|---|
+| | | |

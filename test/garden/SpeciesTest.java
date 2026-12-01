@@ -29,12 +29,14 @@ class SpeciesTest {
         assertEquals(Species.MAPLE, Species.fromName("maple"));
         assertEquals(Species.PINE, Species.fromName("pInE"));
         assertEquals(Species.JUNIPER, Species.fromName("juniper\t"));
+        assertEquals(Species.ROSE, Species.fromName("rose"));
+        assertEquals(Species.TOMATO, Species.fromName("TOMATO"));
     }
 
     @Test
     void fromNameReturnsNullForUnknownOrMissingNames() {
-        assertNull(Species.fromName("Rose"));
-        assertNull(Species.fromName("Tomato"));
+        assertNull(Species.fromName("Sunflower"));
+        assertNull(Species.fromName("Roses Bush"));
         assertNull(Species.fromName("Cherry Blossoms Tree"));
         assertNull(Species.fromName(""));
         assertNull(Species.fromName("   "));
@@ -51,6 +53,8 @@ class SpeciesTest {
         assertTrue(Species.JUNIPER.isVulnerableTo("spider-mite"));
         assertTrue(Species.JUNIPER.isVulnerableTo("spider_mites"));
         assertTrue(Species.PINE.isVulnerableTo("pine beetle"));
+        assertTrue(Species.ROSE.isVulnerableTo("Japanese Beetles"));
+        assertTrue(Species.TOMATO.isVulnerableTo("hornworm"));
     }
 
     @Test
@@ -60,6 +64,8 @@ class SpeciesTest {
         assertFalse(Species.MAPLE.isVulnerableTo("scale"));      // only "scale insects"
         assertFalse(Species.MAPLE.isVulnerableTo("insects"));
         assertFalse(Species.CHERRY.isVulnerableTo("mites"));
+        assertFalse(Species.ROSE.isVulnerableTo("hornworms"));      // tomatoes only
+        assertFalse(Species.TOMATO.isVulnerableTo("spider mites")); // not in its list
         assertFalse(Species.CHERRY.isVulnerableTo(""));
         assertFalse(Species.CHERRY.isVulnerableTo(null));
     }

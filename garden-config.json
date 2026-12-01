@@ -1,8 +1,10 @@
 {
   "plants": [
-    { "name": "Juniper", "amount": 10 },
-    { "name": "Cherry Blossom", "amount": 10 },
-    { "name": "Japanese Maple", "amount": 10 },
-    { "name": "Pine", "amount": 10 }
+    { "name": "Juniper", "amount": 7 },
+    { "name": "Cherry Blossom", "amount": 7 },
+    { "name": "Japanese Maple", "amount": 7 },
+    { "name": "Pine", "amount": 7 },
+    { "name": "Rose", "amount": 6 },
+    { "name": "Tomato", "amount": 6 }
   ]
 }

@@ -79,6 +79,10 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 | Cherry Blossom | normal | Fragile: -2.5 health/s | Grows 80% faster | -2.5 health/s |
 | Japanese Maple | Thirsty: soil dries 1.7x faster | -2 health/s | Grows 20% faster | -1.5 health/s |
 | Pine | normal | Wind-proof | Roots rot (-1.5 health/s) when soil is over 95% wet | immune |
+| Rose (shrub) | Dries 1.3x faster | -1.5 health/s | Roots rot slowly (-0.3 health/s) | -1 health/s |
+| Tomato (vegetable) | Thirsty: dries 1.6x faster | -2 health/s | Grows 30% faster; roots rot slowly (-0.3 health/s) | Tender: -3 health/s |
+
+Rose and Tomato are the two non-tree plants. The same generator grows them with a much shorter life, so they come out as low bushes with green stems and pink flowers or red fruit.
 
 ## How it works
 
@@ -86,7 +90,7 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 |---|---|
 | `BonsaiGenerator` | cbonsai's `branch()` / `setDeltas()` / `chooseString()`: weighted dice rolls pick each step's `dx, dy`; branches spawn trunk splits, left/right shoots, and leafy `DYING`/`DEAD` sprays as their life runs out. |
 | `Plot` | One plot: tree glyphs, soil moisture, health, and the simulation step (drying, sprinklers, growth, damage from drought, wind and rot, dying, chopping, empty beds). |
-| `Species` | Juniper, Cherry Blossom, Japanese Maple, Pine: leaf characters, colours, life/multiplier tweaks, and weather reactions. |
+| `Species` | Juniper, Cherry Blossom, Japanese Maple, Pine, plus the non-tree Rose and Tomato: leaf characters, colours, life/multiplier tweaks, weather reactions, water needs and parasites. |
 | `GameClock` | Turns simulated seconds into hours, days, months, seasons and years; each `Season` changes weather odds, growth, drying and pests. |
 | `Weather` / `WeatherSystem` | Clear, drought, rain and windstorm, and the random event roller (odds set by the season). |
 | `WeatherView` | Draws rain streaks, drought haze and sun glow, wind gusts and blowing leaves, season tints and night over the whole lawn. |
@@ -132,7 +136,7 @@ In IntelliJ: set the project SDK to a JDK 21 that includes JavaFX, mark `src` as
 - **cbonsai** by John Allbritten, https://gitlab.com/jallbrit/cbonsai (GPL-3.0). `BonsaiGenerator` is a Java
   port of its tree-growing algorithm (`branch`, `setDeltas`, `chooseString`).
 - JavaFX 21 (OpenJFX) API documentation, https://openjfx.io/javadoc/21/.
-- Parts of this code were written with an AI assistant (Claude, by Anthropic). Cite this as your course's
+- Parts of this code were written with an AI assistant. Cite this as your course's
   academic-integrity policy requires.
 
 ## License

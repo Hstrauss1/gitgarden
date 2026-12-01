@@ -269,6 +269,8 @@ classDiagram
         CHERRY
         MAPLE
         PINE
+        ROSE
+        TOMATO
         +displayName String
         +droughtFactor double
         +windDamage double

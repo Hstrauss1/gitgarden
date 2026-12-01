@@ -118,9 +118,9 @@ The numbers match the picture at the top of this manual.
 ## Weather
 
 - **Clear:** normal conditions.
-- **Rain:** waters every bed and makes cherry trees grow faster. Pine roots rot in waterlogged soil.
+- **Rain:** waters every bed and makes cherry trees and tomatoes grow faster. Pine, rose and tomato roots rot in waterlogged soil.
 - **Drought:** soil dries 3 times faster and the air is about 7°C hotter.
-- **Windstorm:** damages cherry and maple trees badly and juniper slightly. Pines are unharmed.
+- **Windstorm:** damages cherry and maple trees and tomato plants badly, and roses and junipers slightly. Pines are unharmed.
 
 ## Rare events
 
@@ -132,12 +132,16 @@ Every so often one of two troublemakers shows up: roughly every 15 to 35 in-game
   - With the Watering module off, a whole row can burn to the ground. A tree that burns to death is left as black charcoal.
 - **Green Brute:** a huge green brute stomps in from the side and smashes 3 to 5 trees, one after another. Each smash takes 45 health, so a tree that is already hurt can die from one blow. Click him 5 times to calm him down and he leaves early.
 
-## The four species
+## The six plant types
+
+Four are bonsai trees and two are smaller, non-tree plants. The non-tree plants grow as low bushes with green stems and flowers or fruit.
 
 - **Juniper:** drought-hardy and barely bothered by frost.
 - **Cherry Blossom:** loves rain, but is fragile in wind and frost.
 - **Japanese Maple:** thirsty in a drought, and hurt by wind and frost.
 - **Pine:** ignores wind and frost, but its roots rot in waterlogged soil.
+- **Rose** (flowering shrub, pink flowers): dries out a little fast, dislikes wind and waterlogged soil, and is a favourite of aphids, spider mites and Japanese beetles.
+- **Tomato** (vegetable, red fruit): the thirstiest plant (30 mm of water a day), grows faster in rain and copes well with heat, but frost kills it quickly. Hornworms, whiteflies and aphids attack it.
 
 ## Health and death
 
@@ -145,7 +149,7 @@ Every tree has health from 0 to 100. It loses health when:
 
 - the soil is below 15% moisture (the tree wilts),
 - a windstorm blows,
-- rain falls on waterlogged soil (pines only),
+- rain falls on waterlogged soil (pines, roses and tomatoes),
 - the bed is below 0°C (frost),
 - a cockroach is eating it,
 - it is on fire,

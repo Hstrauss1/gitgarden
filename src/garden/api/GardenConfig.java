@@ -133,7 +133,7 @@ public final class GardenConfig {
         return new GardenConfig(amounts, warnings, "config text");
     }
 
-    /** One of each species, ten of each: the same 40 trees as the GUI. */
+    /** Ten of each plant type (60 plants with the six types). */
     public static GardenConfig defaults() {
         Map<Species, Integer> amounts = new LinkedHashMap<Species, Integer>();
         for (Species species : Species.values()) {

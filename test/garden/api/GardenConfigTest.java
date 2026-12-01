@@ -39,12 +39,15 @@ class GardenConfigTest {
     void readsTheFormatFromTheApiDocument() {
         GardenConfig config = GardenConfig.parse(config(
                 "{ \"name\": \"Juniper\", \"amount\": 4 }, { \"name\": \"Cherry Blossom\", \"amount\": 3 },"
-                        + "{ \"name\": \"Japanese Maple\", \"amount\": 2 }, { \"name\": \"Pine\", \"amount\": 1 }"));
+                        + "{ \"name\": \"Japanese Maple\", \"amount\": 2 }, { \"name\": \"Pine\", \"amount\": 1 },"
+                        + "{ \"name\": \"Rose\", \"amount\": 5 }, { \"name\": \"Tomato\", \"amount\": 5 }"));
         Map<Species, Integer> amounts = config.getAmounts();
-        assertEquals(Arrays.asList(Species.JUNIPER, Species.CHERRY, Species.MAPLE, Species.PINE), new ArrayList<Species>(amounts.keySet()));
+        assertEquals(Arrays.asList(Species.JUNIPER, Species.CHERRY, Species.MAPLE, Species.PINE, Species.ROSE, Species.TOMATO),
+                new ArrayList<Species>(amounts.keySet()));
         assertEquals(Integer.valueOf(4), amounts.get(Species.JUNIPER));
         assertEquals(Integer.valueOf(1), amounts.get(Species.PINE));
-        assertEquals(10, config.getTotal());
+        assertEquals(Integer.valueOf(5), amounts.get(Species.TOMATO));
+        assertEquals(20, config.getTotal());
         assertTrue(config.getWarnings().isEmpty(), config.getWarnings().toString());
     }
 
@@ -52,8 +55,9 @@ class GardenConfigTest {
     void namesAreMatchedLoosely() {
         GardenConfig config = GardenConfig.parse(config(
                 "{ \"name\": \"juniper\", \"amount\": 3 }, { \"name\": \"CHERRY\", \"amount\": 3 },"
-                        + "{ \"name\": \"japanese_maple\", \"amount\": 3 }, { \"name\": \" pine \", \"amount\": 3 }"));
-        assertEquals(12, config.getTotal());
+                        + "{ \"name\": \"japanese_maple\", \"amount\": 3 }, { \"name\": \" pine \", \"amount\": 3 },"
+                        + "{ \"name\": \"ROSE\", \"amount\": 3 }, { \"name\": \"tomato \", \"amount\": 3 }"));
+        assertEquals(18, config.getTotal());
         assertTrue(config.getWarnings().isEmpty(), config.getWarnings().toString());
     }
 
@@ -75,10 +79,10 @@ class GardenConfigTest {
     @Test
     void badEntriesAreSkippedWithAWarning() {
         GardenConfig config = GardenConfig.parse(config(
-                "{ \"name\": \"Rose\", \"amount\": 5 }, { \"name\": \"Pine\", \"amount\": -2 },"
+                "{ \"name\": \"Sunflower\", \"amount\": 5 }, { \"name\": \"Pine\", \"amount\": -2 },"
                         + "{ \"name\": \"Juniper\", \"amount\": 2.5 }, { \"amount\": 3 }, 7,"
                         + "{ \"name\": \"Cherry Blossom\", \"amount\": \"lots\" }"));
-        assertTrue(anyWarningContains(config, "unknown plant \"Rose\""));
+        assertTrue(anyWarningContains(config, "unknown plant \"Sunflower\""));
         assertTrue(anyWarningContains(config, "negative"));
         assertTrue(anyWarningContains(config, "whole-number"));
         assertTrue(anyWarningContains(config, "no \"name\""));
@@ -126,11 +130,12 @@ class GardenConfigTest {
     void loadReadsTheFileFromTheFolder() throws IOException {
         Files.write(folder.resolve(GardenConfig.FILE_NAME), config(
                 "{ \"name\": \"Juniper\", \"amount\": 5 }, { \"name\": \"Cherry Blossom\", \"amount\": 5 },"
-                        + "{ \"name\": \"Japanese Maple\", \"amount\": 5 }, { \"name\": \"Pine\", \"amount\": 5 }")
+                        + "{ \"name\": \"Japanese Maple\", \"amount\": 5 }, { \"name\": \"Pine\", \"amount\": 5 },"
+                        + "{ \"name\": \"Rose\", \"amount\": 5 }, { \"name\": \"Tomato\", \"amount\": 5 }")
                 .getBytes(StandardCharsets.UTF_8));
         GardenConfig config = GardenConfig.load(folder.toFile());
         assertEquals(GardenConfig.FILE_NAME, config.getSource());
-        assertEquals(20, config.getTotal());
+        assertEquals(30, config.getTotal());
     }
 
     @Test

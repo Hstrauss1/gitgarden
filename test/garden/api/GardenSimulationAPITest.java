@@ -49,7 +49,8 @@ class GardenSimulationAPITest {
     private GardenSimulationAPI started() throws IOException {
         Files.write(folder.resolve(GardenConfig.FILE_NAME), ("{ \"plants\": [ { \"name\": \"Juniper\", \"amount\": 3 },"
                 + " { \"name\": \"Cherry Blossom\", \"amount\": 3 }, { \"name\": \"Japanese Maple\", \"amount\": 2 },"
-                + " { \"name\": \"Pine\", \"amount\": 2 } ] }").getBytes(StandardCharsets.UTF_8));
+                + " { \"name\": \"Pine\", \"amount\": 2 }, { \"name\": \"Rose\", \"amount\": 2 },"
+                + " { \"name\": \"Tomato\", \"amount\": 2 } ] }").getBytes(StandardCharsets.UTF_8));
         newApi().initializeGarden();
         return api;
     }
@@ -88,17 +89,17 @@ class GardenSimulationAPITest {
     void initializePlantsTheConfigAndStartsDayOne() throws IOException {
         started();
         assertEquals(1, api.getDay());
-        assertEquals(10, api.garden().getPlots().size());
-        assertEquals(10, api.garden().countAlive());
+        assertEquals(14, api.garden().getPlots().size());
+        assertEquals(14, api.garden().countAlive());
         String log = log();
         assertTrue(log.contains("| INIT "), log);
-        assertTrue(log.contains("Planted from garden-config.json: 3 Juniper, 3 Cherry Blossom, 2 Japanese Maple, 2 Pine"), log);
+        assertTrue(log.contains("Planted from garden-config.json: 3 Juniper, 3 Cherry Blossom, 2 Japanese Maple, 2 Pine, 2 Rose, 2 Tomato"), log);
     }
 
     @Test
     void withoutAConfigFileItPlantsTheDefaultsAndSaysSo() throws IOException {
         newApi().initializeGarden();
-        assertEquals(40, api.garden().countAlive());
+        assertEquals(Species.values().length * GardenConfig.DEFAULT_PER_SPECIES, api.garden().countAlive());
         assertTrue(log().contains("not found"));
     }
 
@@ -110,7 +111,8 @@ class GardenSimulationAPITest {
         List<String> names = (List<String>) plants.get("plants");
         List<Integer> water = (List<Integer>) plants.get("waterRequirement");
         List<List<String>> parasites = (List<List<String>>) plants.get("parasites");
-        assertEquals(4, names.size());
+        assertEquals(Species.values().length, names.size());
+        assertTrue(names.contains("Rose") && names.contains("Tomato"), names.toString());
         assertEquals(names.size(), water.size());
         assertEquals(names.size(), parasites.size());
         for (int i = 0; i < names.size(); i++) {
@@ -229,7 +231,14 @@ class GardenSimulationAPITest {
         started();
         api.parasite("Aphid");
         Map<Plot, ParasiteControl.Infestation> infested = api.garden().getInfestations();
-        assertEquals(plotsOf(Species.CHERRY).size() + plotsOf(Species.MAPLE).size() + plotsOf(Species.PINE).size(), infested.size());
+        int vulnerable = 0;
+        for (Plot plot : api.garden().getPlots()) {
+            boolean shouldBe = plot.getSpecies().isVulnerableTo("aphids");
+            if (shouldBe) vulnerable++;
+            assertEquals(shouldBe, infested.containsKey(plot), plot.getName() + " " + plot.getSpecies());
+        }
+        assertEquals(vulnerable, infested.size());
+        assertFalse(plotsOf(Species.JUNIPER).isEmpty());
         for (Plot plot : plotsOf(Species.JUNIPER)) {
             assertFalse(infested.containsKey(plot));
         }
@@ -340,6 +349,6 @@ class GardenSimulationAPITest {
         assertFalse(log.contains("| ERROR "), "errors in log.txt");
         assertTrue(log.contains("| STATE ") && log.contains("24 days done"));
         assertTrue(log.contains("EVERY PLANT"));
-        assertEquals(10, api.garden().countAlive(), "with every module on, nothing should die");
+        assertEquals(api.garden().getPlots().size(), api.garden().countAlive(), "with every module on, nothing should die");
     }
 }
