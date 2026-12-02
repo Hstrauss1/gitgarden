@@ -92,7 +92,7 @@ A grader's own script works with no imports: `GardenSimulationAPI` is in the def
 | `getPlants()` | `"plants"` (names), `"waterRequirement"` (mm/day) and `"parasites"` (lists of names), one entry per **plant type that still has a living plant**. |
 | `rain(int mm)` | Rain falls evenly over the rest of the day; the soil doesn't dry while it rains. Each bed gains 30 moisture points per *daily water requirement* of rain, so 10 mm is a full day's water for a juniper but less than half for a maple. Back to dry weather when the day ends unless it rains again. |
 | `temperature(int °F)` | Sets the day's temperature; back to 68°F when the day ends. 95°F and up dries the soil 3x faster (sprinklers keep up). Beds above 40°C (104°F) cause heat stress. |
-| `parasite(String name)` | Infests every living plant vulnerable to that parasite. Names match ignoring case, extra spaces, `-`/`_` and a plural "s" (`"Aphid"` = `"aphids"`). A name no plant is vulnerable to (e.g. `"insects"`) infests nothing and is logged as a warning. |
+| `parasite(String name)` | Infests every living plant vulnerable to that parasite. Names match ignoring case, extra spaces, `-`/`_` and a plural "s" (`"Aphid"` = `"aphids"`). A general name, `"insects"`, `"bugs"`, `"pests"` or `"parasites"` (the API document's example calls `parasites("insects")`), infests every living plant with the first parasite on its own list. Any other name no plant is vulnerable to (e.g. `"locusts"`) infests nothing and is logged as a warning. |
 | `getState()` | Writes the full report to `log.txt` (and the console): plants alive and dead, health now and the lowest it fell to (when and why), soil moisture, infestations, and each module's status. A sample report is in [LOG_GUIDE.md](LOG_GUIDE.md#the-getstate-report). |
 
 No method ever throws. A problem is logged as an `ERROR` line with its stack trace and the garden keeps
@@ -153,7 +153,7 @@ Every event type, real example lines and more searches are in [LOG_GUIDE.md](LOG
 ## Tests
 
 ```bash
-scripts/test.sh               # builds everything and runs the 64 JUnit tests
+scripts/test.sh               # builds everything and runs the 67 JUnit tests
 ```
 
 | Test class | Covers |

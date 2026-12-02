@@ -44,6 +44,12 @@ final class ApiGarden {
     /** Health a fresh infestation eats per simulated second (30 a day if nobody treats it). */
     static final double PARASITE_DAMAGE = 3.0;
     static final int PLOTS_PER_PIPE = 8;
+    /**
+     * Names that mean "pests in general" rather than one parasite, like the API document's
+     * example call parasites("insects"). Written in the form {@link #general(String)} gives.
+     */
+    static final Set<String> GENERAL_PEST_NAMES = new HashSet<String>(
+            java.util.Arrays.asList("insect", "bug", "pest", "parasite"));
 
     private final Garden garden = new Garden();
     private final WateringSystem watering;
@@ -138,6 +144,10 @@ final class ApiGarden {
     }
 
     void parasite(String name) {
+        if (GENERAL_PEST_NAMES.contains(general(name))) {
+            infestWithOwnParasites(name);
+            return;
+        }
         List<String> species = new ArrayList<String>();
         int infested = 0;
         for (Species kind : varieties) {
@@ -145,12 +155,7 @@ final class ApiGarden {
             species.add(kind.displayName);
             for (Plot plot : plots) {
                 if (plot.getSpecies() != kind || !plot.hasTree()) continue;
-                Infestation pest = infestations.get(plot);
-                if (pest == null) {
-                    infestations.put(plot, new Infestation(name.trim()));
-                } else {
-                    pest.severity = Math.min(2, pest.severity + 1);   // a second wave on top of the first
-                }
+                infest(plot, name.trim());
                 infested++;
             }
         }
@@ -161,6 +166,45 @@ final class ApiGarden {
             log.warn(currentDay(), "PARASITE", name, String.format("%d plants infested (%s are vulnerable to %s)",
                     infested, String.join(", ", species), name));
         }
+    }
+
+    /**
+     * A general name such as "insects" names no particular parasite, so every living plant is
+     * infested by the first parasite on its own list (Juniper: spider mites, Pine: pine beetles...).
+     * That keeps each infestation one that getPlants() says the plant is vulnerable to.
+     */
+    private void infestWithOwnParasites(String name) {
+        List<String> which = new ArrayList<String>();
+        int infested = 0;
+        for (Species kind : varieties) {
+            String own = kind.getParasites().get(0);
+            int before = infested;
+            for (Plot plot : plots) {
+                if (plot.getSpecies() != kind || !plot.hasTree()) continue;
+                infest(plot, own);
+                infested++;
+            }
+            if (infested > before) which.add(kind.displayName + ": " + own);
+        }
+        log.warn(currentDay(), "PARASITE", name, String.format(
+                "\"%s\" names no particular parasite, so each plant got the first one on its own list: %d plants infested (%s)",
+                name.trim(), infested, which.isEmpty() ? "no living plants" : String.join(", ", which)));
+    }
+
+    private void infest(Plot plot, String parasite) {
+        Infestation pest = infestations.get(plot);
+        if (pest == null) {
+            infestations.put(plot, new Infestation(parasite));
+        } else {
+            pest.severity = Math.min(2, pest.severity + 1);   // a second wave on top of the first
+        }
+    }
+
+    /** Lower case, single spaces for spaces, hyphens and underscores, and a plural "s" dropped. */
+    static String general(String name) {
+        if (name == null) return "";
+        String s = name.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s_-]+", " ");
+        return s.endsWith("s") ? s.substring(0, s.length() - 1) : s;
     }
 
     // ---- the passage of time ----

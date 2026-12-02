@@ -247,9 +247,51 @@ class GardenSimulationAPITest {
     @Test
     void anUnknownParasiteInfestsNothingAndIsLogged() throws IOException {
         started();
-        api.parasite("insects");
+        api.parasite("locusts");
         assertTrue(api.garden().getInfestations().isEmpty());
-        assertTrue(log().contains("No plant in this garden is vulnerable to \"insects\""));
+        assertTrue(log().contains("No plant in this garden is vulnerable to \"locusts\""));
+    }
+
+    @Test
+    void generalPestNamesAreMatchedLoosely() {
+        for (String name : new String[]{"insects", "Insect", " BUGS ", "pests", "Parasites"}) {
+            assertTrue(ApiGarden.GENERAL_PEST_NAMES.contains(ApiGarden.general(name)), name);
+        }
+        for (String name : new String[]{"locusts", "aphids", "scale insects", ""}) {
+            assertFalse(ApiGarden.GENERAL_PEST_NAMES.contains(ApiGarden.general(name)), name);
+        }
+    }
+
+    @Test
+    void aGeneralNameLikeInsectsInfestsEveryLivingPlantWithItsOwnParasite() throws IOException {
+        started();
+        Plot dead = plotsOf(Species.TOMATO).get(0);
+        dead.parasiteDamage(1000, "test");
+        passDays(0.1);
+        assertFalse(dead.hasTree());
+
+        api.parasites("Insects");   // the call in the API document's example script
+        Map<Plot, ParasiteControl.Infestation> infested = api.garden().getInfestations();
+        for (Plot plot : api.garden().getPlots()) {
+            if (!plot.hasTree()) {
+                assertFalse(infested.containsKey(plot), "dead " + plot.getName() + " was infested");
+                continue;
+            }
+            assertTrue(infested.containsKey(plot), plot.getName() + " was not infested");
+            String parasite = infested.get(plot).parasite;
+            assertTrue(plot.getSpecies().isVulnerableTo(parasite), plot.getSpecies() + " got " + parasite);
+        }
+        assertEquals(api.garden().countAlive(), infested.size());
+        assertTrue(log().contains("\"Insects\" names no particular parasite"), log());
+    }
+
+    @Test
+    void pestControlClearsAGeneralInfestationAndEveryPlantSurvives() throws IOException {
+        started();
+        api.parasite("insects");
+        passDays(2);
+        assertTrue(api.garden().getInfestations().isEmpty());
+        assertEquals(api.garden().getPlots().size(), api.garden().countAlive());
     }
 
     @Test

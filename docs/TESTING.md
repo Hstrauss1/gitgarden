@@ -16,7 +16,7 @@ How to run the API and read `log.txt` is in [API.md](API.md) and [LOG_GUIDE.md](
 scripts/test.sh
 ```
 
-The script builds the whole project and runs all **64 tests**. It also compiles the API with only the plain JDK visible, so if the model or the API ever starts to depend on JavaFX, the build fails. (The API document asks for a standalone implementation.)
+The script builds the whole project and runs all **67 tests**. It also compiles the API with only the plain JDK visible, so if the model or the API ever starts to depend on JavaFX, the build fails. (The API document asks for a standalone implementation.)
 
 | Test class | Tests | What it checks |
 |---|---|---|
@@ -24,7 +24,7 @@ The script builds the whole project and runs all **64 tests**. It also compiles 
 | `SpeciesTest` | 7 | `Species.fromName`:<br>• display and enum names, ignoring case, spaces, `-` and `_`;<br>• unknown names give `null`.<br>Parasite matching:<br>• ignores case, plurals and spacing;<br>• never matches another species' parasite or part of a name;<br>• the parasite list can't be changed from outside. |
 | `PlotTest` | 17 | Damage:<br>• each kind of damage: drought (5/s), wind, frost, heat stress above 40°C, root rot, parasites;<br>• the biggest damage is named as the cause.<br>Healing:<br>• 2 health/s, which is 20% a day;<br>• never above 100;<br>• **no healing while anything still hurts the plant**;<br>• the healing rate can be changed for API runs.<br>Death:<br>• a plant dies at 0 and remembers why;<br>• a dead plant neither heals nor takes damage. |
 | `WateringSystemTest` | 9 | On/off switching:<br>• the sprinkler turns on below 30%, stays off in the middle band, and stays on until 90%, so it doesn't flicker;<br>• a closed pipe or a dead tree keeps it off;<br>• switching the module off stops every sprinkler.<br>Also: water use is counted, and a running sprinkler wets the soil. |
-| `GardenSimulationAPITest` | 19 | Each rule in the API document, on a fake clock (one day = 1 second):<br>• the config and relative paths;<br>• day length;<br>• health carrying over from day to day;<br>• rain sized by each plant's water need, resetting after one day;<br>• temperature resetting at day end;<br>• the shade cloth;<br>• parasites infesting only vulnerable plants;<br>• **pest control never healing**;<br>• dead types leaving `getPlants()`;<br>• calls before `initializeGarden()`;<br>• bad input logged instead of thrown;<br>• the example script's names `parasites()` and `getStatus()`;<br>• a full random run with no errors. |
+| `GardenSimulationAPITest` | 22 | Each rule in the API document, on a fake clock (one day = 1 second):<br>• the config and relative paths;<br>• day length;<br>• health carrying over from day to day;<br>• rain sized by each plant's water need, resetting after one day;<br>• temperature resetting at day end;<br>• the shade cloth;<br>• parasites infesting only vulnerable plants;<br>• a general name like `"insects"` infesting every living plant with a parasite from its own list, and pest control clearing it with no deaths;<br>• a really unknown name (`"locusts"`) infesting nothing;<br>• **pest control never healing**;<br>• dead types leaving `getPlants()`;<br>• calls before `initializeGarden()`;<br>• bad input logged instead of thrown;<br>• the example script's names `parasites()` and `getStatus()`;<br>• a full random run with no errors. |
 
 Two tests switch a module off on purpose and check that plants then suffer:
 - `untreatedParasitesKillAndDeadTypesLeaveGetPlants`: with pest control off, an infestation kills its plants.
@@ -60,7 +60,7 @@ The Mac was kept awake with `caffeinate`, and its power log (`pmset -g log`) was
 | Nov 17-18 | `831342e` | 0 errors, 40/40 alive | **No.** The Mac went to sleep with the lid closed and was awake for only about 7 of the 24 hours. Not counted. |
 | **Nov 20-21** (seed 1120) | `831342e` | **0 errors, 24 days, 40/40 alive, 33 warnings, 0 alerts** | **Yes.** No sleep in the power log; days ended exactly an hour apart. |
 | Nov 22-23 | `jay-api` | 0 errors, 24 days, 40/40 alive, 31 warnings, 0 alerts | **No.** The Mac slept 243 times, and some days ended up to 28 minutes late. Every call still landed on the right day, because the API catches up with the clock. |
-| Nov 23-24 (seed 1123) | `0f80f70` | *in progress; ends about 18:52 on Nov 24* | |
+| **Nov 23-24** (seed 1123) | `0f80f70` | **0 errors, 24 days, 40/40 alive, 24 warnings, 0 alerts** | **Yes.** No sleep in the power log; days ended exactly an hour apart. |
 
 ### The Nov 20-21 run
 
@@ -80,6 +80,8 @@ Over the 24 days:
 
 The full report is at the end of that run's `log.txt`.
 
+All the runs above used the four tree species. Rose and Tomato were added on Dec 1, and general parasite names like `"insects"` were handled from Dec 1, so **a final 24-hour run on the final code is still to do**.
+
 ---
 
 ## 3. Balance check
@@ -88,12 +90,12 @@ The full report is at the end of that run's `log.txt`.
 java -cp out:out-test garden.api.BalanceCheck 1000 20 8
 ```
 
-This plays 1,000 random 24-day runs for each healing rate on a fake clock, with events like the graders' script, and takes about 12 seconds.
+This plays 1,000 random 24-day runs for each healing rate on a fake clock, with events like the graders' script, and takes about 12 seconds. The numbers below are for the final garden: 40 plants of six types.
 
 | Healing per day | Plants alive | Avg final health | Plants below 100% | Plants below 90% | Lowest final | Lowest ever | Runs with a death |
 |---|---|---|---|---|---|---|---|
-| **20% (current)** | 100% | 98.7% | 11.1% | 5.4% | 39% | 27% | 0 of 1000 |
-| 8% | 100% | 97.0% | 38.8% | 11.8% | 32% | 10% | 0 of 1000 |
+| **20% (current)** | 100% | 99.0% | 9.4% | 3.7% | 40% | 27% | 0 of 1000 |
+| 8% | 100% | 97.7% | 35.1% | 8.6% | 38% | 10% | 0 of 1000 |
 
 At 20% a day, almost all damage from the first ~20 days has healed by day 24, so the final state can look as if nothing happened. We handle that in the report instead: `getState()` lists each plant's **lowest health during the run, with the day and the cause**.
 
@@ -107,9 +109,24 @@ The balance check also fixed a real problem during development. Pines died of ro
 
 Spreading the rain over the day brought that to 9%. Adding the Drainage module brought it to 0.
 
+### Daily `parasites("insects")`
+
+The API document's example script calls `parasites("insects")`. That name matches no single parasite, so every living plant gets the first parasite on its own list, which hits all 40 plants at once. A grader could make that call every day, so we checked it separately on the fake clock, 1,000 runs per scenario, at 20% healing a day:
+
+| Scenario | Runs with a death | Lowest health ever |
+|---|---|---|
+| 1-2 random calls a day, every parasite call being `"insects"` | 0 of 1000 | 21% |
+| `"insects"` every day, nothing else | 0 of 1000 | 94% |
+| `"insects"` every day plus one random rain or temperature, like day 2 of the example script | 0 of 1000 | 3% |
+| *For comparison:* a named parasite every day plus 1-2 more random calls (3 calls a day) | 3 of 1000 | 0% |
+| `"insects"` every day plus 1-2 more random calls, including named parasites (3 calls a day) | 33 of 1000 | 0% |
+| `"insects"` and 120°F every day | 1000 of 1000 | 0% |
+
+With the one or two calls a day that the API document describes, nothing dies. The garden starts losing plants only under three calls a day, which loses a few even with named parasites, or under the hottest possible day every day. We think that is the honest result: the garden is not hard-coded to survive, and the worst cases kill it.
+
 ---
 
 ## 4. What is not covered
 
 - **The GUI has no automated tests.** It was checked by hand. Its Log tab was also checked by a small program that opened the real window, confirmed the tab filled with entries, and closed it.
-- **The GUI's 24-hour run at 1x speed is in progress.** It started Nov 23 at 20:18, on `0f80f70`, as the graders will run it. A monitor records every 10 minutes whether the program is alive, plus its memory, CPU, log size and caught errors. Before this, its long test ran only at 256x speed.
+- **The GUI has not yet run for 24 real hours.** An attempt on Nov 23 at 1x speed was closed by hand after 3½ minutes; the log shows the speed changed, plots watered by hand, then Pause and close, with 0 errors up to then. Its long test so far ran only at 256x speed. A full 1x run on the final code is still to do.

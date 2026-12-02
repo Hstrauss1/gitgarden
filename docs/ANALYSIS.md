@@ -70,7 +70,7 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | F27 | **API time:** `initializeGarden()` starts day 1. Each real hour is one simulated day of 40 steps (0.25 simulated seconds each). A background clock keeps the garden and the log moving between calls, and every call first catches up with the clock. Health carries over from day to day. |
 | F28 | **Rain:** `rain(mm)` falls evenly over the rest of the day. Each bed gains 30 moisture points per daily water requirement of rain (Juniper 10 mm, Pine 15, Cherry Blossom 20, Rose 20, Japanese Maple 25, Tomato 30), and the soil doesn't dry while it rains. The next day is dry unless it rains again. |
 | F29 | **Temperature:** `temperature(°F)` sets the day's temperature (40-120°F expected), and it goes back to 68°F when the day ends. At 95°F and above the soil dries 3x faster. Beds above 40°C (104°F) cause heat stress, which hurts each species differently. |
-| F30 | **Parasites:** `parasite(name)` infests every living plant whose species is vulnerable to it. Names match ignoring case, spaces, `-`/`_` and a plural "s". An infestation eats 3 health/s × severity (30 a day), and the plant can't heal while it feeds. A repeat infestation raises the severity, up to 2. |
+| F30 | **Parasites:** `parasite(name)` infests every living plant whose species is vulnerable to it. Names match ignoring case, spaces, `-`/`_` and a plural "s". A general name (`"insects"`, `"bugs"`, `"pests"`, `"parasites"`; the API document's example uses `"insects"`) infests every living plant with the first parasite on its own list. An infestation eats 3 health/s × severity (30 a day), and the plant can't heal while it feeds. A repeat infestation raises the severity, up to 2. |
 | F31 | **API modules:** four modules run every step: Watering (shared with the GUI), **Drainage** (a bed's drain opens above 93% moisture and closes below 85%, removing up to 8 points/s), **Climate control** (heating cables below 37°F add 8°C; a shade cloth and misting above 95°F take off 6°C) and **Parasite control** (finds an infestation after 1 s, then sprays every 1 s, each spray killing 40%). Spraying never restores health. |
 | F32 | **API log:** `log.txt` opens with a legend, then has one line per event: real time, simulated day, level, event, event value, plants alive/total and a plain-English explanation (the `DAY, EVENT, EVENT_VALUE, PLANTS_ALIVE` format the API document suggests). Each day ends with an `END_OF_DAY` summary, and `getState()` adds a report by species, by plant and by module. |
 
@@ -407,7 +407,7 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
   6. Parasite control finds and sprays it (UC28).
 - **Alternatives:**
   - 1a. The name is empty or missing: the system logs a warning and nothing happens.
-  - 3a. No species is vulnerable (for example `"insects"`): nothing is infested, and the warning lists the parasites the garden knows.
+  - 3a. No species is vulnerable and it isn't a general name like `"insects"` (for example `"locusts"`): nothing is infested, and the warning lists the parasites the garden knows.
   - 4a. A plant is already infested: its severity rises by 1, up to 2.
 - **Postcondition:** the infestation clears after about 4 sprays. The plant keeps the damage and heals on its own afterwards.
 
@@ -542,7 +542,7 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
 **S9: Bad input from a script.**
 1. A script calls `rain(-50)` before `initializeGarden()`.
 2. The system initializes the garden first and logs a warning, then logs that negative rain counts as 0 mm.
-3. Calls to `temperature(9999)`, `parasite("")` and `parasite("insects")` each log a WARN explaining what happened.
+3. Calls to `temperature(9999)`, `parasite("")` and `parasite("locusts")` each log a WARN explaining what happened.
 4. The garden keeps running, and `grep -c '| ERROR' log.txt` prints 0.
 
 ---

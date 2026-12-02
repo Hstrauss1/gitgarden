@@ -52,7 +52,7 @@ A first outline for the final presentation: about 12 slides, around 15 minutes i
 3. Show `log.txt` filling up, then the `getState()` report.
 
 **10. Testing.**
-- 64 JUnit tests (TESTING.md section 1), including tests that switch a module off and check that plants then suffer.
+- 67 JUnit tests (TESTING.md section 1), including tests that switch a module off and check that plants then suffer.
 - The balance check: 200 random 24-day runs, all plants alive.
 - 24-hour real-time runs of the API and the GUI (fill in the results after the freeze).
 
