@@ -27,6 +27,9 @@ or you can chop and replant it sooner yourself.
 
 The **Help** button opens the full user manual ([docs/USER_MANUAL.md](docs/USER_MANUAL.md)).
 
+The scripted **Garden Simulation API** (no GUI, logs to `log.txt`) is described in [docs/API.md](docs/API.md).
+How it was tested (JUnit tests, 24-hour real-time runs, balance check) is in [docs/TESTING.md](docs/TESTING.md).
+
 Requirements, use cases, user stories and scenarios are in [docs/ANALYSIS.md](docs/ANALYSIS.md). The UML (use case, class, state, sequence and activity diagrams) is in [docs/UML.md](docs/UML.md).
 
 ## Automated modules
@@ -52,8 +55,8 @@ click, and a daily report) in the **Log** tab (filter by category or level, and 
 
 Each module, each plot's update, each plot's drawing and each whole frame runs inside its own `try/catch`.
 A problem is logged as `ERROR` with its stack trace and counted in the status bar, and the garden carries on.
-There is also a default uncaught-exception handler. An unattended test at 256x (about 9 simulated years, the
-equivalent of over 26 hours at 1x) finished with 0 errors and 0 tree deaths with the modules on. Then, with
+There is also a default uncaught-exception handler. An unattended test at 256x (about 9 simulated years; at 1x
+a simulated year takes one real hour) finished with 0 errors and 0 tree deaths with the modules on. Then, with
 the modules switched off, all 40 trees died within 3 simulated years.
 
 **Life** sets tree size and **Multiplier** sets how often it branches, just like `cbonsai -L` and `-M`.
@@ -76,6 +79,10 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 | Cherry Blossom | normal | Fragile: -2.5 health/s | Grows 80% faster | -2.5 health/s |
 | Japanese Maple | Thirsty: soil dries 1.7x faster | -2 health/s | Grows 20% faster | -1.5 health/s |
 | Pine | normal | Wind-proof | Roots rot (-1.5 health/s) when soil is over 95% wet | immune |
+| Rose (shrub) | Dries 1.3x faster | -1.5 health/s | Roots rot slowly (-0.3 health/s) | -1 health/s |
+| Tomato (vegetable) | Thirsty: dries 1.6x faster | -2 health/s | Grows 30% faster; roots rot slowly (-0.3 health/s) | Tender: -3 health/s |
+
+Rose and Tomato are the two non-tree plants. The same generator grows them with a much shorter life, so they come out as low bushes with green stems and pink flowers or red fruit.
 
 ## How it works
 
@@ -83,7 +90,7 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 |---|---|
 | `BonsaiGenerator` | cbonsai's `branch()` / `setDeltas()` / `chooseString()`: weighted dice rolls pick each step's `dx, dy`; branches spawn trunk splits, left/right shoots, and leafy `DYING`/`DEAD` sprays as their life runs out. |
 | `Plot` | One plot: tree glyphs, soil moisture, health, and the simulation step (drying, sprinklers, growth, damage from drought, wind and rot, dying, chopping, empty beds). |
-| `Species` | Juniper, Cherry Blossom, Japanese Maple, Pine: leaf characters, colours, life/multiplier tweaks, and weather reactions. |
+| `Species` | Juniper, Cherry Blossom, Japanese Maple, Pine, plus the non-tree Rose and Tomato: leaf characters, colours, life/multiplier tweaks, weather reactions, water needs and parasites. |
 | `GameClock` | Turns simulated seconds into hours, days, months, seasons and years; each `Season` changes weather odds, growth, drying and pests. |
 | `Weather` / `WeatherSystem` | Clear, drought, rain and windstorm, and the random event roller (odds set by the season). |
 | `WeatherView` | Draws rain streaks, drought haze and sun glow, wind gusts and blowing leaves, season tints and night over the whole lawn. |
@@ -92,6 +99,7 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 | `HellfireRider`, `GreenBrute` | Rare events: a pixel-art biker who rides along a row setting trees on fire, and a pixel-art brute who smashes trees until he is calmed down. |
 | `PixelSprite` | Draws pixel art written as rows of characters, mirrored for the other direction. |
 | `Critters` | Owns every bug and splat, spawns cockroaches, handles stomping, and answers bugs' questions about the field. |
+| `Pest`, `Wildlife` | The model's view of the creatures: who is eating which tree, and how to spray one. `Cockroach` and `Critters` implement them, so the model and the API need no JavaFX. |
 | `Pipe` | One overhead pipe per row of plots, with an open/closed valve. A closed pipe can't water its plots. |
 | `Irrigation` | Draws the metal pipes across the field (through the fence on both sides), couplings, nozzles, and the falling spray. |
 | `Spigot` | The chrome cross-handle tap on each pipe. Click to turn it a quarter turn: blue cap = open, red cap = shut off. |
@@ -107,24 +115,28 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 
 ## Running
 
-JavaFX is not bundled with Amazon Corretto 8. A JDK with JavaFX built in
-(BellSoft Liberica JDK 21 "Full") is installed at `~/.jdks/liberica-full-21`. From this folder:
+You need **Java 21 with JavaFX 21**. Step-by-step instructions for macOS, Linux, Windows and IntelliJ are in
+the user manual, under [Installing and running](docs/USER_MANUAL.md#installing-and-running). With a JDK that
+includes JavaFX (for example BellSoft Liberica JDK 21 "Full" or Azul Zulu 21 "JDK FX"), from this folder:
 
 ```bash
 mkdir -p out/garden && cp src/garden/*.fxml src/garden/*.css src/garden/*.md out/garden/
-~/.jdks/liberica-full-21/bin/javac -d out src/garden/*.java
-~/.jdks/liberica-full-21/bin/java -cp out garden.GardenApp
+javac -d out $(find src -name '*.java')
+java -cp out garden.GardenApp
 ```
 
-In IntelliJ: Project Structure → SDKs → add `~/.jdks/liberica-full-21` and use it for this project.
-No extra VM options are needed with that JDK.
+`scripts/test.sh` builds everything and runs the JUnit tests; `java -cp out ApiDemo` runs the
+API test script (see [docs/API.md](docs/API.md)).
+
+In IntelliJ: set the project SDK to a JDK 21 that includes JavaFX, mark `src` as a Sources Root, and run
+`garden.GardenApp`. No extra VM options are needed with such a JDK.
 
 ## References
 
 - **cbonsai** by John Allbritten, https://gitlab.com/jallbrit/cbonsai (GPL-3.0). `BonsaiGenerator` is a Java
   port of its tree-growing algorithm (`branch`, `setDeltas`, `chooseString`).
 - JavaFX 21 (OpenJFX) API documentation, https://openjfx.io/javadoc/21/.
-- Parts of this code were written with an AI assistant (Claude, by Anthropic). Cite this as your course's
+- Parts of this code were written with an AI assistant. Cite this as your course's
   academic-integrity policy requires.
 
 ## License

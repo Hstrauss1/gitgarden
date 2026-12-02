@@ -4,3 +4,8 @@ logs/
 .DS_Store
 .idea/
 *.iml
+out-test/
+out-api/
+lib/
+runs/
+log.txt
