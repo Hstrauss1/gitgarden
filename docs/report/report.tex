@@ -1,0 +1,827 @@
+\documentclass[11pt,letterpaper]{article}
+
+% ---------- Packages ----------
+\usepackage[hmargin=1in,vmargin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage{hyperref}
+\usepackage{xurl}
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+\graphicspath{{images/}{./}}
+
+% ---------- Hyperlinks ----------
+\hypersetup{
+  colorlinks=true,
+  urlcolor=blue!55!black,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  pdftitle={Computerized Bonsai Garden: CSEN 275 Project Report},
+  pdfauthor={Hudson Strauss, Jay Im, Benjamin Castillo}
+}
+\urlstyle{same}
+
+% ---------- Page setup ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\raggedbottom
+\setlength{\emergencystretch}{3em}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+
+\setlist[itemize]{leftmargin=14pt, topsep=2pt, itemsep=1pt, parsep=0pt, partopsep=0pt}
+\setlist[enumerate]{leftmargin=18pt, topsep=2pt, itemsep=1pt, parsep=0pt, partopsep=0pt}
+
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\lstset{
+  basicstyle=\small\ttfamily,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  rulecolor=\color{black!25},
+  xleftmargin=4pt, xrightmargin=4pt,
+  aboveskip=6pt, belowskip=6pt,
+  language=Java,
+  keywordstyle=\color{blue!55!black}\bfseries,
+  commentstyle=\color{black!55}\itshape,
+  showstringspaces=false,
+  breaklines=true
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ================= Title page =================
+\begin{titlepage}
+  \centering
+  \vspace*{0.6in}
+  {\Large CSEN 275\par}
+  \vspace{0.6in}
+  {\Huge\bfseries Computerized Bonsai Garden\par}
+  \vspace{0.15in}
+  {\Large Project Report\par}
+  \vspace{0.35in}
+  \rule{0.7\textwidth}{0.4pt}\par
+  \vspace{0.3in}
+  {\large Hudson Strauss \quad\textbullet\quad Jay Im \quad\textbullet\quad Benjamin Castillo\par}
+  \vspace{0.3in}
+  \includegraphics[width=0.85\textwidth]{garden-overview.png}\par
+  \vspace{0.3in}
+  {\normalsize Java 21 \textbullet\ JavaFX 21 \textbullet\ FXML\par}
+  \vspace{0.08in}
+  {\normalsize Repository: \url{https://github.com/Hstrauss1/gitgarden} (branch \code{main})\par}
+  \vfill
+  {\normalsize \today\par}
+\end{titlepage}
+
+% ================= Abstract =================
+\begin{abstract}
+\noindent
+The Computerized Bonsai Garden is a Java 21 / JavaFX simulation of a fenced farm of 40 small plots, each growing a
+procedurally generated plant drawn as coloured ASCII with a Java port of the \emph{cbonsai} branching algorithm. Six
+plant types (four bonsai trees and the non-tree Rose and Tomato) face drought, windstorms, waterlogged roots, frost,
+heat and pests across days, seasons and years. Four independent automated modules (watering, heating, pest control
+and replanting) read noisy sensors and keep the garden alive; nothing is hard-coded to make plants survive, so
+switching a module off leads to deaths. Every event is written to a searchable log, every module, plot and frame is
+guarded against exceptions, and a scripted, GUI-free \emph{Garden Simulation API} lets a grader's program drive the
+same model for 24 real hours while everything is recorded in \code{log.txt}. The design applies Booch's elements of
+the object model and the template method, facade and dependency-inversion ideas. The model and the API compile on a
+plain JDK with no JavaFX. The project is covered by 67 JUnit tests, a balance check of 1{,}000 random 24-day runs,
+and real-time 24-hour runs.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ================= 1. Problem and requirements =================
+\section{Problem and Requirements}
+
+\subsection{Problem statement}
+A gardener wants a computerized garden that looks after a large bed of bonsai trees with as little human help as
+possible. The garden must:
+\begin{itemize}
+  \item keep many plants of several species alive through changing weather and seasons, while they face drying
+        soil, windstorms, waterlogged roots, frost and cockroaches;
+  \item detect those threats with \textbf{sensors} and respond through \textbf{independent automated subsystems}
+        (watering, heating, pest control and replanting), each of which can be switched off to show that the garden
+        really depends on it;
+  \item let a person step in at any time: water, harvest, chop down dead trees, plant, stomp pests, shut off water
+        lines, force weather and change speed;
+  \item record \textbf{every} event and interaction in a detailed, readable, searchable log;
+  \item run unattended for at least 24 hours without crashing, handling every exception;
+  \item explain itself through an in-app help manual and a guide to the log;
+  \item offer a \textbf{scripted API} that a grader's program can drive with no GUI: plant the garden from a config
+        file, make it rain, set the temperature or release parasites once a simulated day (one real hour), and report
+        the garden's state after 24 days, all recorded in \code{log.txt}.
+\end{itemize}
+The garden is not hard-coded to survive. If its subsystems are switched off or overwhelmed, trees die and the log
+records why.
+
+\subsection{Functional requirements}
+The analysis lists 32 functional requirements (F1--F32). Table~\ref{tab:freq} groups them; the full wording is in
+\code{docs/ANALYSIS.md}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{IDs} & \textbf{Summary} \\
+\midrule
+F1--F4   & 40 plots (8 per row $\times$ 5 rows) inside a fence; procedurally generated trees (cbonsai algorithm, with
+           \emph{Life} and \emph{Multiplier} settings); six plant types; per-plot moisture, health and state
+           (GROWING, WILTING, MATURE, DEAD, EMPTY). \\
+F5--F7   & Game clock (10\,s days, 30-day months, seasons, 12-month years); seasonal weather (Clear, Rain, Drought,
+           Windstorm); air temperature by season, time of day and weather. \\
+F8--F10  & Ladybugs and bees (bees pollinate); cockroaches that eat trees and can be stomped; one overhead pipe per
+           row with a spigot. \\
+F11--F15 & Watering, Heating, Pest control and Replanting modules, each switchable at run time with a live status
+           line. \\
+F16--F17 & User actions (water, harvest, chop, plant, stomp, spigot, weather, pause, speed 1x--256x, Replant All,
+           Life, Multiplier); sensor and totals panels. \\
+F18--F22 & Event log (in the app and in a file) with filters and search, a daily report, an in-app help window, and
+           automatic harvesting of mature trees. \\
+F23--F24 & Rare events: the Ghost Rider (sets a row on fire) and the Hulk (smashes 3--5 trees). \\
+F25--F32 & Garden Simulation API: the six specified methods plus aliases, the config file, API time, rain,
+           temperature, parasites, the API modules and \code{log.txt}. \\
+\bottomrule
+\end{tabularx}
+\caption{Functional requirements, grouped.}
+\label{tab:freq}
+\end{table}
+
+\subsection{Non-functional requirements}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} \\
+\midrule
+NF1  & \textbf{Robustness:} runs unattended for 24+ hours; every module, plot update, plot drawing and frame is guarded;
+       caught exceptions are logged at ERROR with a stack trace and the garden continues. \\
+NF2  & \textbf{Honesty:} nothing is hard-coded to keep plants alive; switching modules off must lead to deaths. \\
+NF3  & \textbf{Log size:} a log file starts a new part at 20\,MB; the in-app list keeps the last 5{,}000 entries. \\
+NF4  & \textbf{Log safety:} logging never throws; if the file can't be written, logging continues in memory. \\
+NF5  & \textbf{Accuracy at speed:} steps of at most 0.25\,s, so 256x gives the same results as 1x. \\
+NF6  & \textbf{Usability:} JavaFX UI defined in FXML, tooltips, log rows coloured by level. \\
+NF7  & \textbf{Extensibility:} modules share \code{GardenModule}, sensors share \code{Sensor}; the API adds three
+       modules without changing \code{GardenModule}. \\
+NF8  & \textbf{Attribution:} all external material is credited. \\
+NF9  & \textbf{API robustness:} no API method ever throws; odd input is logged as WARN and handled. \\
+NF10 & \textbf{Relative paths:} \code{log.txt}, \code{garden-config.json} and \code{logs/} are relative to the working
+       directory. \\
+NF11 & \textbf{API honesty:} with the API's modules off, untreated parasites kill a plant in about 3\textonehalf\ days. \\
+NF12 & \textbf{Standalone API:} the API and its model compile and run on a plain JDK 21 with no JavaFX. \\
+\bottomrule
+\end{tabularx}
+\caption{Non-functional requirements.}
+\end{table}
+
+\subsection{Actors and use cases}
+The primary actors are the \textbf{Gardener} (a person at the GUI) and the \textbf{Test script} (the graders' Java
+program driving the API). Secondary actors are the Evaluator, the Game clock, the Environment, Wildlife, the
+Intruders (Ghost Rider and Hulk) and, in an API run, the Background clock thread. The analysis defines 28
+use cases: UC1--UC20 for the GUI and UC21--UC28 for the API (Table~\ref{tab:uc}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{\hspace{12pt}}lL@{}}
+\toprule
+\textbf{ID} & \textbf{Use case} & \textbf{ID} & \textbf{Use case} \\
+\midrule
+UC1  & Observe the garden              & UC15 & Control pests (Pest control module) \\
+UC2  & Water a plot by hand            & UC16 & Replant automatically \\
+UC3  & Harvest a mature tree           & UC17 & Simulate time, weather and growth \\
+UC4  & Chop down a dead tree           & UC18 & Recover from an error \\
+UC5  & Plant an empty bed              & UC19 & Fight a fire (Ghost Rider) \\
+UC6  & Stomp a cockroach               & UC20 & Calm the Hulk \\
+UC7  & Open or close a row's water     & UC21 & Initialize the garden from the config file \\
+UC8  & Switch a module on or off       & UC22 & Get the living plant types \\
+UC9  & Force the weather               & UC23 & Make it rain \\
+UC10 & Control the simulation          & UC24 & Set the day's temperature \\
+UC11 & Review the log                  & UC25 & Trigger a parasite infestation \\
+UC12 & Read the help manual            & UC26 & Report the garden's state \\
+UC13 & Water automatically             & UC27 & Advance the simulation and end each day \\
+UC14 & Protect from frost              & UC28 & Respond automatically (API modules) \\
+\bottomrule
+\end{tabularx}
+\caption{Use cases. UC1--UC20 belong to the GUI, UC21--UC28 to the scripted API.}
+\label{tab:uc}
+\end{table}
+
+The requirements are also written as 22 user stories (US1--US22) with acceptance criteria, for example
+\emph{``As an evaluator, I want to switch each module off so I can check that it really keeps the garden alive''},
+accepted when unticking Watering leads to trees dying of drought within days. Nine scenarios (S1--S9) walk through a
+summer drought, a closed spigot, a winter night, a cockroach attack, an unattended long run, error recovery, the
+graders' 24-day API run, parasites with pest control off, and bad input from a script.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{uml01.png}
+  \caption{Use case diagram for the GUI (UML.md, section 1).}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{uml02.png}
+  \caption{Use case diagram for the scripted API (UML.md, section 2).}
+\end{figure}
+
+% ================= 2. OO design =================
+\section{Object-Oriented Design}
+
+The candidate classes were found by noun analysis of the problem statement and use cases; the verbs became their
+responsibilities. The design follows Booch's four major elements of the object model.
+
+\subsection{Abstraction}
+The key abstractions are \code{GardenModule} (an automated subsystem), \code{Sensor} (something that measures the
+garden), \code{Bug} (anything that moves on the field), and \code{Pest} and \code{Wildlife} (the model's view of the
+creatures). Each captures only what its clients need: a module only knows how to \code{run()} a step and report a
+status line; a sensor only knows its name, unit and current reading.
+
+\subsection{Encapsulation}
+A \code{Plot} owns its soil moisture and health. Modules change them only through methods such as
+\code{setSprinkler}, \code{water}, \code{chew}, \code{soak} and \code{drainWater}; no other class writes the fields
+directly. \code{Species} keeps its parasite list private and returns an unmodifiable view (checked by
+\code{SpeciesTest}).
+
+\subsection{Hierarchy}
+The four GUI modules (\code{WateringSystem}, \code{HeatingSystem}, \code{PestControlSystem},
+\code{ReplantingSystem})
+and the three API modules (\code{Drainage}, \code{ClimateControl},
+\code{ParasiteControl}) extend \code{GardenModule}. Insects and intruders (\code{Ladybug}, \code{Bee},
+\code{Cockroach}, \code{GhostRider}, \code{Hulk}) extend \code{Bug}; \code{Critters} updates and draws every
+one through the polymorphic \code{update} and \code{draw} methods.
+
+\subsection{Modularity}
+The code is split into the shared model (package \code{garden}, no JavaFX), the JavaFX user interface and wildlife,
+and the scripted API (package \code{garden.api}). The API compiles with only \code{java.base}, and
+\code{scripts/test.sh} checks this on every run.
+
+\subsection{\code{GardenModule}: template method}
+\code{GardenModule.update()} is \code{final}. It checks whether the module is enabled and then calls the subclass's
+\code{run()}; switching a module off calls \code{shutDown()} once so it can turn its hardware off. A new module only
+implements \code{run}, \code{shutDown} and \code{getStatus}, and the main loop does not change (NF7).
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+public abstract class GardenModule {
+    private boolean enabled = true;
+
+    /** Runs one step if the module is switched on. */
+    public final void update(double dt, Garden garden) {
+        if (enabled) {
+            run(dt, garden);
+        }
+    }
+
+    /** What the module does each simulation step. */
+    protected abstract void run(double dt, Garden garden);
+
+    /** Called once when the module is switched off. */
+    protected void shutDown(Garden garden) { }
+
+    /** One line for the Systems tab. */
+    public abstract String getStatus();
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{\code{Sensor}: strategy-like sensors}
+Modules depend on the \code{Sensor} interface (\code{getName()}, \code{read()}, \code{getUnit()}) rather than on the
+plots directly. \code{MoistureSensor}, \code{TemperatureSensor} and \code{PestSensor} implement it and return noisy
+readings. This puts noise and failure handling in one place and lets a real or mock sensor be swapped in.
+
+\subsection{\code{Species}: an enum with behaviour}
+\code{Species} is a Java \code{enum} whose constants carry data: display name, leaf characters, colours (as web hex
+strings, so the model has no JavaFX dependency), life and multiplier tweaks for the generator, per-second damage for
+wind, root rot, frost and heat, a drought factor, a daily water requirement and a list of parasites. It also provides
+\code{fromName()} (tolerant of case, spaces, \code{-} and \code{\_}) and \code{isVulnerableTo()}.
+
+Four constants are bonsai trees: Juniper, Cherry Blossom, Japanese Maple and Pine. The other two are \textbf{non-tree
+plants}: \textbf{Rose}, a flowering shrub, and \textbf{Tomato}, a vegetable. They use the same generator with a much
+lower life, so they grow as short, bushy plants with green stems and pink flowers or red fruit.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lcL L@{}}
+\toprule
+\textbf{Plant} & \textbf{Water (mm/day)} & \textbf{Parasites} & \textbf{Weak spots} \\
+\midrule
+Juniper           & 10 & spider mites, scale insects & hardy all round \\
+Cherry Blossom    & 20 & aphids, caterpillars, spider mites & heat (1.5/s), frost \\
+Japanese Maple    & 25 & aphids, scale insects & heat (2/s), thirsty in heatwaves \\
+Pine              & 15 & pine beetles, aphids & roots rot when waterlogged in rain \\
+Rose (non-tree)   & 20 & aphids, spider mites, Japanese beetles & wind, frost, mild root rot (0.3/s) \\
+Tomato (non-tree) & 30 & hornworms, whiteflies, aphids & frost (3/s), wind, mild root rot (0.3/s); copes well with heat \\
+\bottomrule
+\end{tabularx}
+\caption{The six plant types (from API.md).}
+\label{tab:plants}
+\end{table}
+
+\subsection{\code{GardenSimulationAPI}: facade}
+\code{GardenSimulationAPI} hides the whole simulation behind the six methods the API document specifies. The
+implementation lives in \code{garden.api.GardenSimulationAPI}; a subclass with the same name in the default package
+lets a script with no package and no imports write \code{new GardenSimulationAPI()}.
+
+\subsection{Further design decisions}
+\begin{itemize}
+  \item \textbf{Model and view are separated.} \code{Garden}, \code{Plot}, the modules, sensors, clock and weather
+        import no JavaFX. \code{GardenLog} hands each entry to a \code{Listener}; the GUI's listener fills the Log tab,
+        the API's copies plant events into \code{log.txt}.
+  \item \textbf{Dependency inversion.} The insects are drawn with JavaFX, so the model never names them. It sees them
+        only through its own interfaces \code{Wildlife} and \code{Pest}, which \code{Critters} and \code{Cockroach}
+        implement.
+  \item \textbf{Reuse over copying.} \code{ApiGarden} builds on the same \code{Garden}, \code{Plot},
+        \code{Species}, \code{WateringSystem} and \code{GardenModule} as the GUI, so both behave the same.
+  \item \textbf{Catch-up clock.} The API works out from the real time how many steps should have happened and runs
+        the missing ones, on the background thread and at the start of every call, so days stay exact even when the
+        machine is busy.
+  \item \textbf{Static logger.} \code{GardenLog} is a utility class; its methods are \code{synchronized} and never
+        throw.
+\end{itemize}
+
+% ================= 3. Architecture and UML =================
+\section{Architecture and UML}
+
+The model sits in the middle and is shared by two drivers: the JavaFX GUI (\code{GardenController},
+\code{PlotController} and the FXML views) and the scripted API (\code{garden.api}). No dependency leaves the model
+toward the wildlife, the GUI or JavaFX (Figure~\ref{fig:pkg}). The diagrams below are rendered from the Mermaid
+sources in \code{docs/UML.md}, which also contains class diagrams for wildlife and the user interface, a parasite
+infestation state diagram, three more sequence diagrams and two more activity diagrams.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{uml03.png}
+  \caption{Package diagram (drawn as a flowchart): an arrow means ``depends on''.}
+  \label{fig:pkg}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{uml04.png}
+  \caption{Class diagram of the garden model. \code{Garden} owns the plots, pipes, clock, weather and modules.
+  (The second \code{Plot.tick} overload's parameters are abbreviated here to fit.)}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{uml05.png}
+  \caption{Class diagram of the modules and sensors: the \code{GardenModule} hierarchy and the \code{Sensor}
+  interface.}
+  \label{fig:modules}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{uml09.png}
+  \caption{State diagram of a plot.}
+\end{figure}
+
+% ================= 4. API =================
+\section{The Garden Simulation API}
+
+The API is the scripted, GUI-free part of the project, as described in the course's \emph{Gardening System APIs}
+document. A test script creates \code{GardenSimulationAPI}, calls \code{initializeGarden()}, then calls
+\code{rain()}, \code{temperature()} or \code{parasite()} once a day (one real hour), and calls \code{getState()} after
+24 days. Everything is logged to \code{log.txt}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Method} & \textbf{What it does} \\
+\midrule
+\code{initializeGarden()} & Starts the clock (day 1) and plants the garden from \code{garden-config.json}. A missing
+  or broken config falls back to the built-in garden (10 of each of the 6 plant types) with a warning. Always plants
+  every variety and at least 10 plants. \\
+\code{getPlants()} & Returns a \code{HashMap<String, Object>} with \code{"plants"}, \code{"waterRequirement"}
+  (mm/day) and \code{"parasites"}, one entry per plant type that still has a living plant. \\
+\code{rain(int mm)} & Rain falls evenly over the rest of the day. Each bed gains 30 moisture points per daily water
+  requirement of rain. Back to dry weather when the day ends. \\
+\code{temperature(int \textdegree F)} & Sets the day's temperature; back to 68\textdegree F when the day ends.
+  95\textdegree F and up dries the soil 3x faster; beds above 40\textdegree C (104\textdegree F) cause heat stress. \\
+\code{parasite(String)} & Infests every living plant vulnerable to that parasite. Names match ignoring case, extra
+  spaces, \code{-}/\code{\_} and a plural ``s''. A general name (\code{"insects"}, \code{"bugs"},
+  \code{"pests"}, \code{"parasites"}; the API document's example calls \code{parasites("insects")}) infests every
+  living plant with the first parasite on its own list. Any other unknown name (e.g.\ \code{"locusts"}) infests
+  nothing and is logged as a warning. \\
+\code{getState()} & Writes the full report to \code{log.txt}: plants alive and dead, health now and the lowest it fell
+  to (when and why), soil moisture, infestations and each module's status. \\
+\bottomrule
+\end{tabularx}
+\caption{The API methods. The example script's names \code{parasites(String)} and \code{getStatus()} also work.}
+\end{table}
+
+\textbf{Time.} Each real hour after \code{initializeGarden()} is one simulated day (\code{-Dgarden.dayMillis}
+shortens it for quick checks). A day is 10 simulated seconds cut into 40 steps of 0.25\,s, the same model as the GUI.
+A background thread keeps the simulation and \code{log.txt} up to date between calls, and every call first catches up
+with the clock. Health is never reset: damage carries over, and a plant heals 2 health per simulated second (20 a day)
+only while nothing is hurting it.
+
+\textbf{API modules.} Four modules run every step: Watering (shared with the GUI); \textbf{Drainage} (drain opens
+above 93\% moisture, closes below 85\%, removing up to 8 points/s); \textbf{Climate control} (heating cables below
+37\textdegree F add 8\textdegree C; shade cloth and misting above 95\textdegree F take off 6\textdegree C); and
+\textbf{Parasite control} (notices an infestation after 1\,s, sprays every 1\,s, each spray killing 40\%). Spraying
+never heals; the plant only heals on its own afterwards. With the modules off, untreated parasites eat 30 health a
+day and a plant dies in about 3\textonehalf\ days.
+
+\textbf{Robustness.} No method ever throws. A problem is logged as an \code{ERROR} line with its stack trace and the
+garden keeps running; calling any method before \code{initializeGarden()} initializes the garden first.
+
+\textbf{\code{log.txt}.} Each line has the real time, simulated day, level, event, event value, plants alive/total and
+a plain-English explanation, which is the \code{DAY, EVENT, EVENT\_VALUE, PLANTS\_ALIVE} format the API document
+suggests, plus a time, a level and an explanation. The file begins with a legend, and each day ends with an
+\code{END\_OF\_DAY} summary.
+
+\begin{lstlisting}[language={},basicstyle=\scriptsize\ttfamily]
+2026-11-17 14:00:00 | DAY 02 | WARN  | PARASITE | aphids | 40/40 | 30 plants infested
+    (Cherry Blossom, Japanese Maple, Pine are vulnerable to aphids)
+\end{lstlisting}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{uml08.png}
+  \caption{Class diagram of the Garden Simulation API.}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{uml14.png}
+  \caption{Sequence diagram: one simulated API day.}
+\end{figure}
+
+% ================= 5. Automated modules =================
+\section{Automated Modules}
+
+Four standalone modules, each a \code{GardenModule} subclass, run every simulation step of the GUI garden
+(Figure~\ref{fig:modules}). Each has a card in the \textbf{Systems} tab with a checkbox to switch it off. Nothing is
+hard-coded to keep the garden alive: switch the modules off and the trees die of drought, frost and pests.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+\toprule
+\textbf{Module} & \textbf{Sensor} & \textbf{What it does} \\
+\midrule
+\code{WateringSystem}    & \code{MoistureSensor} per bed & Sprinkler on below 30\% soil moisture, off at 90\%;
+  a closed spigot overrides it. \\
+\code{HeatingSystem}     & \code{TemperatureSensor} & Bed heating cables on below 3\textdegree C, off above
+  6\textdegree C (+8\textdegree C to the beds); they glow orange. \\
+\code{PestControlSystem} & \code{PestSensor} & Confirms a feeding cockroach for 2\,s, then sprays it (15\% of a
+  slowly refilling tank). \\
+\code{ReplantingSystem}  & plot states & Chops trees dead for a day, replants beds empty for half a day. \\
+\bottomrule
+\end{tabularx}
+\caption{The GUI's automated modules.}
+\end{table}
+
+The watering thresholds form a hysteresis band: a sprinkler turns on below 30\%, stays off in the middle band and
+stays on until 90\%, so it doesn't flicker. Plants react to weather differently by species:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lLLLL@{}}
+\toprule
+\textbf{Species} & \textbf{Drought} & \textbf{Windstorm} & \textbf{Rain} & \textbf{Frost (bed $<$ 0\textdegree C)} \\
+\midrule
+Juniper        & hardy: soil dries at half speed & $-1$ health/s & normal & $-0.3$ health/s \\
+Cherry Blossom & normal & fragile: $-2.5$ health/s & grows 80\% faster & $-2.5$ health/s \\
+Japanese Maple & thirsty: dries 1.7x faster & $-2$ health/s & grows 20\% faster & $-1.5$ health/s \\
+Pine           & normal & wind-proof & roots rot ($-1.5$/s) when soil $>$ 95\% wet & immune \\
+Rose           & dries 1.3x faster & $-1.5$ health/s & roots rot slowly ($-0.3$/s) & $-1$ health/s \\
+Tomato         & thirsty: dries 1.6x faster & $-2$ health/s & grows 30\% faster; slow root rot ($-0.3$/s) &
+  tender: $-3$ health/s \\
+\bottomrule
+\end{tabularx}
+\caption{Weather reactions by species (from README.md).}
+\end{table}
+
+Seasons scale the threats: spring is mostly rain with 115\% growth; summer mostly drought, with soil drying at 125\%
+and 160\% cockroaches; autumn mostly wind with 85\% growth; winter has wind or rain but no drought, 45\% growth, 60\%
+drying and 30\% cockroaches. One day is 10 simulated seconds, a month 30 days and a year 12 months.
+
+% ================= 6. Logging and robustness =================
+\section{Logging and Robustness}
+
+\subsection{The event log}
+\code{GardenLog} records every event (weather, sensors, sprinklers, heaters, pests, deaths, harvests, every user
+click, and a daily report) in the \textbf{Log} tab and in \code{logs/garden\_<start time>.log}. Each line has the
+real date and time, the in-game date, a level, a category and a plain-English message that names the plot when one
+is involved. The Log tab keeps the last 5{,}000 entries and can be filtered by category and minimum level, searched by
+text, and set to follow new entries. A file starts a new part at 20\,MB, and logging never throws.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Level} & \textbf{Meaning} \\
+\midrule
+INFO  & Normal activity: sprinkler on/off, planting, harvest, heaters on/off, weather ended. \\
+WARN  & Needs attention: a tree started wilting, a cockroach arrived, a drought or windstorm began. \\
+ALERT & Something bad happened: a tree died (with its cause), a fire, an intruder arrived, frost with the heaters off,
+        pesticide tank empty. \\
+ERROR & A software problem was caught; includes the stack trace, and the garden kept running. \\
+\bottomrule
+\end{tabularx}
+\caption{Log levels (from LOG\_GUIDE.md).}
+\end{table}
+
+\subsection{Error recovery}
+Each module, each plot's update, each plot's drawing and each whole frame runs inside its own \code{try/catch}
+(\code{Garden.safely} and the guarded frame loop in \code{GardenController}). A problem is logged as \code{ERROR} with
+its stack trace and counted in the status bar (\emph{Errors recovered}), and the garden carries on. There is also a
+default uncaught-exception handler in \code{GardenApp}. The frame loop is sub-stepped so that high speeds stay
+accurate (NF5).
+
+An unattended test at 256x (about 9 simulated years; at 1x a simulated year takes one real hour) finished with
+0 errors and 0 tree deaths with the modules on. With the modules switched off, all 40 trees died within 3 simulated
+years.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[height=0.62\textheight]{uml16.png}
+  \caption{Activity diagram: the frame loop with error recovery.}
+\end{figure}
+
+% ================= 7. Testing =================
+\section{Testing}
+
+\subsection{Unit tests}
+\code{scripts/test.sh} builds the whole project and runs all \textbf{67 JUnit 5 tests}. It also compiles the API
+with only the plain JDK visible, so the build fails if the model or the API ever starts to depend on JavaFX.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lcL@{}}
+\toprule
+\textbf{Test class} & \textbf{Tests} & \textbf{What it checks} \\
+\midrule
+\code{GardenConfigTest}        & 12 & Config parsing: the documented format, loose plant names, whitespace and key
+  order, duplicates, bad entries, minimums, missing or broken files. \\
+\code{SpeciesTest}             & 7  & \code{Species.fromName}; parasite name matching; the parasite list can't be
+  changed from outside. \\
+\code{PlotTest}                & 17 & Every kind of damage, the biggest damage named as the cause, healing at
+  2 health/s, no healing while anything still hurts, death. \\
+\code{WateringSystemTest}      & 9  & On/off hysteresis, closed pipes, dead trees, module off, water use. \\
+\code{GardenSimulationAPITest} & 22 & Each rule in the API document on a fake clock: config, day length, resets,
+  shade cloth, parasites, general names like \code{"insects"} infesting every living plant, an unknown name
+  (\code{"locusts"}) infesting nothing, pest control never healing, dead types leaving \code{getPlants()}, bad input, a full random
+  run with no errors. \\
+\midrule
+\textbf{Total} & \textbf{67} & \\
+\bottomrule
+\end{tabularx}
+\caption{JUnit test classes.}
+\end{table}
+
+Two tests switch a module off on purpose and check that plants then suffer:
+\begin{itemize}
+  \item \code{untreatedParasitesKillAndDeadTypesLeaveGetPlants}: with pest control off, an infestation kills its
+        plants;
+  \item \code{withoutClimateControlA105DegreeDayHurtsMaples}: with climate control off, a 105\textdegree F day hurts
+        the maples.
+\end{itemize}
+This is the evidence that survival comes from the modules and is not hard-coded.
+
+\subsection{Real-time runs}
+\code{ApiDemo} follows the example script in the API document: it calls \code{initializeGarden()} and
+\code{getPlants()}, makes one or two random calls every real hour (rain, a temperature from 40 to 120\textdegree F, or
+a parasite from \code{getPlants()}), and calls \code{getState()} after 24 days. A run passes when \code{log.txt} has no
+\code{| ERROR} lines, there are 24 \code{END\_OF\_DAY} lines about an hour apart, and the final report matches the log.
+The counted run, \textbf{Nov 20--21} (seed 1120, commit \code{831342e}), was continuous according to the power log and
+finished with \textbf{0 errors, 24 days, 40/40 alive, 33 warnings and 0 alerts}. Over the 24 days the drains opened
+370 times, pest control cleared 270 infestations with 1{,}140 sprays, and the sprinklers used 1{,}306\,L. Two other
+runs (Nov 17--18 and Nov 22--23) also ended with 0 errors and 40/40 alive but are not counted because the Mac slept
+during them. A second counted run, \textbf{Nov 23--24} (seed 1123, commit \code{0f80f70}), also had no sleep in
+the power log and finished with \textbf{0 errors, 24 days, 40/40 alive, 24 warnings and 0 alerts}. All of these
+runs used the four tree species; Rose, Tomato and general parasite names like \code{"insects"} were added on Dec 1,
+so a final 24-hour run on the final code is still to do.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lccL@{}}
+\toprule
+\textbf{Species} & \textbf{Final health} & \textbf{Lowest} & \textbf{When and why} \\
+\midrule
+Juniper        & 100\% & 87\% & day 13, scale insects \\
+Cherry Blossom & 100\% & 79\% & day 22, spider mites \\
+Japanese Maple & 100\% & 80\% & day 21, heat stress (115\textdegree F; shade cloth up, beds still passed 40\textdegree C) \\
+Pine           & 100\% & 76\% & day 16, root rot after heavy rain \\
+\bottomrule
+\end{tabularx}
+\caption{The Nov 20--21 run, by species.}
+\end{table}
+
+\subsection{Balance check}
+\code{garden.api.BalanceCheck} plays 1{,}000 random 24-day runs for each healing rate on a fake clock, with events
+like the graders' script, in about 12 seconds. The numbers below are for the final garden: 40 plants of six
+types.
+
+\begin{table}[H]
+\centering\small
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Healing} & \textbf{Plants} & \textbf{Avg} & \textbf{Below} & \textbf{Below} &
+\textbf{Lowest} & \textbf{Lowest} & \textbf{Runs with} \\
+\textbf{per day} & \textbf{alive} & \textbf{final} & \textbf{100\%} & \textbf{90\%} &
+\textbf{final} & \textbf{ever} & \textbf{a death} \\
+\midrule
+20\% (current) & 100\% & 99.0\% & 9.4\%  & 3.7\%  & 40\% & 27\% & 0 of 1000 \\
+8\%            & 100\% & 97.7\% & 35.1\% & 8.6\%  & 38\% & 10\% & 0 of 1000 \\
+\bottomrule
+\end{tabular}
+\caption{Balance check results.}
+\end{table}
+
+At 20\% a day almost all damage has healed by day 24, so \code{getState()} lists each plant's lowest health during the
+run, with the day and the cause. The balance check also fixed a real problem: pines died of root rot in 17\% of random
+runs because rain arrived all at once and the soil couldn't dry during a rainy day. Spreading the rain over the day
+brought that to 9\%, and adding the Drainage module brought it to 0. Whether to keep 20\% a day or use 8\% a day for
+API runs was still a team decision when the testing document was written.
+
+\subsection{Daily \texttt{parasites("insects")}}
+The API document's example script calls \code{parasites("insects")}, which hits all 40 plants at once. A grader could
+make that call every day, so it was checked separately on the fake clock, 1{,}000 runs per scenario at 20\% healing a
+day.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}Lcc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Runs with a death} & \textbf{Lowest ever} \\
+\midrule
+1--2 random calls a day, every parasite call being \code{"insects"} & 0 of 1000 & 21\% \\
+\code{"insects"} every day, nothing else & 0 of 1000 & 94\% \\
+\code{"insects"} every day plus one random rain or temperature & 0 of 1000 & 3\% \\
+\emph{Comparison:} a named parasite every day plus 1--2 more random calls & 3 of 1000 & 0\% \\
+\code{"insects"} every day plus 1--2 more random calls & 33 of 1000 & 0\% \\
+\code{"insects"} and 120\textdegree F every day & 1000 of 1000 & 0\% \\
+\bottomrule
+\end{tabularx}
+\caption{Daily \texttt{"insects"} scenarios.}
+\end{table}
+
+With the one or two calls a day that the API document describes, nothing dies. Plants are lost only under three calls
+a day, which loses a few even with named parasites, or under the hottest possible day every day: the garden is not
+hard-coded to survive.
+
+\subsection{What is not covered}
+The GUI has no automated tests; it was checked by hand, and its Log tab by a small program that opened the real
+window, confirmed the tab filled with entries, and closed it. The GUI has not yet run for 24 real hours at 1x; its
+long test so far ran at 256x. A full 1x run on the final code is still to do.
+
+% ================= 8. User manual =================
+\section{User Manual Summary}
+
+\subsection{Installing and running}
+The GUI needs Java 21 with JavaFX 21. With a JDK that includes JavaFX (for example BellSoft Liberica JDK 21
+``Full'' or Azul Zulu 21 ``JDK FX''), from the project folder:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash,basicstyle=\footnotesize\ttfamily]
+mkdir -p out/garden && cp src/garden/*.fxml src/garden/*.css src/garden/*.md out/garden/
+javac -d out $(find src -name '*.java')
+java -cp out garden.GardenApp
+\end{lstlisting}
+\end{minipage}
+
+The API alone needs no JavaFX:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash,basicstyle=\footnotesize\ttfamily]
+javac -d out -sourcepath src \
+      src/ApiDemo.java src/GardenSimulationAPI.java src/garden/api/*.java
+java -cp out ApiDemo 24 5000      # 24 days of 5 seconds each: a quick check
+\end{lstlisting}
+\end{minipage}
+
+\subsection{The screen}
+The window (title page figure) has a toolbar (Pause, Replant All, Speed, Life, Multiplier, Help), a calendar and
+weather bar with \emph{Change weather} and \emph{Trigger event}, the field of 40 beds with an overhead pipe and spigot
+per row, a sidebar with the \textbf{Systems} tab (sensors, module checkboxes and garden totals) and the \textbf{Log}
+tab, and a status bar ending in \emph{Errors recovered}.
+
+\subsection{Playing}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Do this} & \textbf{What happens} \\
+\midrule
+Click a plot & Water it (+35\% soil moisture); puts out a fire \\
+Click a grown tree (gold star) & Harvest it; a new one is planted (grown trees also auto-harvest after 10\,s) \\
+Click a cockroach & Stomp it before it eats your tree \\
+Click a dead tree 3 times & Chop it down, leaving a stump \\
+Click an empty bed (stump with a green +) & Plant a new bonsai \\
+Click a spigot & Shut off (or turn on) that row's overhead pipe \\
+Change weather menu & Start rain, a drought or a windstorm right now \\
+Trigger event menu & Bring in a Ghost Rider or a Hulk \\
+Click the Hulk 5 times & Calm him down so he leaves early \\
+Speed & 1x up to 256x (a full year in about 14 seconds) \\
+\bottomrule
+\end{tabularx}
+\caption{Controls (from README.md).}
+\end{table}
+
+\subsection{Testing the modules yourself}
+Speed up to 64x and watch the Log tab. Untick Watering and force a drought: trees wilt and die
+(\code{DIED from drought (dry soil)}). Close one spigot to dry out a single row. Untick Heating in winter to see a
+frost ALERT. Untick Pest control and cockroaches eat trees until stomped. Untick Auto-replanting and dead trees stay
+until chopped.
+
+% ================= 9. Research =================
+\section{Research and References}
+
+\subsection{Published sources}
+The plant and pest model draws on Bonsai Empire care guides and the University of California Statewide IPM
+Program's Pest Notes. Watering by moisture reading rather than a timer, and free-draining soil, became the Watering
+and Drainage modules. Juniper's preference for drier soil and cold hardiness made it the drought-hardy species; pine's
+dislike of permanent moisture and frost tolerance gave it root rot and frost immunity; the Japanese maple's need for
+water and summer shade made it the heat-sensitive species and motivated the shade cloth; and the observation that
+winter damage comes from roots drying while frozen made the Heating module warm the beds rather than the air. The UC
+IPM notes on aphids and spider mites shaped parasite control: detect first, spray repeatedly, and a spray repairs
+nothing. Rose care and rose pest notes set Rose's water need, slow root rot and parasites; the whitefly notes added
+whiteflies to Tomato.
+
+\subsection{Deliberate simplifications}
+\begin{itemize}
+  \item Pests are harsher than in real gardens, so graders can see within 24 days that pest control matters.
+  \item The model gives Japanese maple the highest tree water need (25\,mm/day against cherry's 20), though Bonsai
+        Empire describes cherry as needing a lot of water in the growing season.
+  \item Parasite control sprays whatever the temperature, although UC IPM advises against spraying in very hot
+        weather.
+  \item Tomato's numbers (30\,mm/day, strong frost damage, good heat tolerance, hornworms) come from general gardening
+        knowledge, not a cited source.
+  \item Rose and Tomato share the tree generator, so they look like low bushes rather than true shrubs or vines.
+  \item A day lasts 10 simulated seconds, so growth, healing and pest damage are visible in minutes.
+\end{itemize}
+A gardener interview (ANALYSIS.md section 9.3) is planned to confirm or correct these numbers; its template is in the
+repository but it had not been carried out when the analysis was written.
+
+\subsection{References}
+\begin{enumerate}[label={[\arabic*]}]
+  \item J.~Allbritten, \emph{cbonsai}, GPL-3.0. \url{https://gitlab.com/jallbrit/cbonsai}.
+        \code{BonsaiGenerator} is a Java port of its tree-growing algorithm (\code{branch}, \code{setDeltas},
+        \code{chooseString}).
+  \item OpenJFX, \emph{JavaFX 21 API documentation}. \url{https://openjfx.io/javadoc/21/}.
+  \item Bonsai Empire, \emph{Outdoor bonsai care}. \url{https://www.bonsaiempire.com/tree-species/outdoor-bonsai}.
+  \item Bonsai Empire, \emph{Juniper bonsai}. \url{https://www.bonsaiempire.com/tree-species/juniper}.
+  \item Bonsai Empire, \emph{Pine bonsai}. \url{https://www.bonsaiempire.com/tree-species/pines}.
+  \item Bonsai Empire, \emph{Japanese maple bonsai}. \url{https://www.bonsaiempire.com/tree-species/maple}.
+  \item Bonsai Empire, \emph{Cherry bonsai}. \url{https://www.bonsaiempire.com/tree-species/cherry-prunus}.
+  \item Bonsai Empire, \emph{Overwintering}. \url{https://www.bonsaiempire.com/basics/bonsai-care/overwintering}.
+  \item UC IPM, \emph{Aphids}. \url{https://ipm.ucanr.edu/home-and-landscape/aphids/}.
+  \item UC IPM, \emph{Spider mites}. \url{https://ipm.ucanr.edu/home-and-landscape/spider-mites/}.
+  \item UC IPM, \emph{Roses: cultural practices and weed control}.
+        \url{https://ipm.ucanr.edu/home-and-landscape/roses-cultural-practices-and-weed-control/}.
+  \item UC IPM, \emph{Roses: insects and mites}. \url{https://ipm.ucanr.edu/home-and-landscape/roses-insects-and-mites/}.
+  \item UC IPM, \emph{Whiteflies}. \url{https://ipm.ucanr.edu/home-and-landscape/whiteflies/}.
+  \item UC IPM, \emph{Pest Notes library}. \url{https://ipm.ucanr.edu/PMG/PESTNOTES/index.html}.
+\end{enumerate}
+Parts of this code were written with an AI assistant.
+
+% ================= 10. Conclusion =================
+\section{Conclusion}
+The Computerized Bonsai Garden meets its central requirement honestly: the plants survive because independent,
+sensor-driven modules keep them alive, and they die when those modules are switched off. Keeping the model free of
+JavaFX, with the wildlife seen only through the \code{Pest} and \code{Wildlife} interfaces, let the same \code{Garden},
+\code{Plot}, \code{Species} and \code{GardenModule} classes drive both the JavaFX GUI and the Garden Simulation API.
+The template method in \code{GardenModule} let the API add Drainage, Climate control and Parasite control without
+changing the base class. Guarded steps and a never-throwing logger produced 0 errors in the counted 24-hour API run
+and in a 9-year unattended GUI run at 256x.
+
+The team's lessons, from the presentation outline: keeping the model free of JavaFX early would have saved the late
+refactor for the API, and two parallel versions of the API were built at once, so agreeing on one branch before
+splitting work would have helped. Future work includes confirming the tomato numbers with the gardener interview and
+using real sensor data.
+
+\vspace{1em}
+{\small The project is licensed under the GNU General Public License v3.0, because \code{BonsaiGenerator} is a port
+of cbonsai. Copyright \textcopyright\ 2026 Hudson Strauss and the CSEN 275 team.}
+
+\end{document}
