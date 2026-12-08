@@ -16,7 +16,7 @@ How to run the API and read `log.txt` is in [API.md](API.md) and [LOG_GUIDE.md](
 scripts/test.sh
 ```
 
-The script builds the whole project and runs all **67 tests**. It also compiles the API with only the plain JDK visible, so if the model or the API ever starts to depend on JavaFX, the build fails. (The API document asks for a standalone implementation.)
+The script builds the whole project and runs all **75 tests**. It also compiles the API with only the plain JDK visible, so if the model or the API ever starts to depend on JavaFX, the build fails. (The API document asks for a standalone implementation.)
 
 | Test class | Tests | What it checks |
 |---|---|---|
@@ -25,6 +25,7 @@ The script builds the whole project and runs all **67 tests**. It also compiles 
 | `PlotTest` | 17 | Damage:<br>• each kind of damage: drought (5/s), wind, frost, heat stress above 40°C, root rot, parasites;<br>• the biggest damage is named as the cause.<br>Healing:<br>• 2 health/s, which is 20% a day;<br>• never above 100;<br>• **no healing while anything still hurts the plant**;<br>• the healing rate can be changed for API runs.<br>Death:<br>• a plant dies at 0 and remembers why;<br>• a dead plant neither heals nor takes damage. |
 | `WateringSystemTest` | 9 | On/off switching:<br>• the sprinkler turns on below 30%, stays off in the middle band, and stays on until 90%, so it doesn't flicker;<br>• a closed pipe or a dead tree keeps it off;<br>• switching the module off stops every sprinkler.<br>Also: water use is counted, and a running sprinkler wets the soil. |
 | `GardenSimulationAPITest` | 22 | Each rule in the API document, on a fake clock (one day = 1 second):<br>• the config and relative paths;<br>• day length;<br>• health carrying over from day to day;<br>• rain sized by each plant's water need, resetting after one day;<br>• temperature resetting at day end;<br>• the shade cloth;<br>• parasites infesting only vulnerable plants;<br>• a general name like `"insects"` infesting every living plant with a parasite from its own list, and pest control clearing it with no deaths;<br>• a really unknown name (`"locusts"`) infesting nothing;<br>• **pest control never healing**;<br>• dead types leaving `getPlants()`;<br>• calls before `initializeGarden()`;<br>• bad input logged instead of thrown;<br>• the example script's names `parasites()` and `getStatus()`;<br>• a full random run with no errors. |
+| `PlantNeedsTest` | 8 | A plant's own needs:<br>• planting without choices uses the type's needs;<br>• chosen needs are trimmed, kept within 1-100 mm and can't be changed from outside;<br>• a plant set to twice its type's water need dries twice as fast.<br>GUI parasite outbreaks:<br>• only a plant's own parasites infest it, building up to twice a fresh infestation;<br>• an infestation eats 3 health/s;<br>• 4 leaf sprays clear it without healing, and the plant heals afterwards;<br>• an outbreak infests only vulnerable living plants;<br>• with pest control on the plant survives, with it off the infestation kills it. |
 
 Two tests switch a module off on purpose and check that plants then suffer:
 - `untreatedParasitesKillAndDeadTypesLeaveGetPlants`: with pest control off, an infestation kills its plants.

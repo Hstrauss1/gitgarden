@@ -33,6 +33,8 @@ public class PlotController {
     private static final Color STUMP_TOP = Color.web("#d9b07a");
     private static final Color CHIP = Color.web("#e8c48c");
     private static final Color SEED = Color.web("#9be36a");
+    private static final Color PARASITE = Color.web("#d8ff3a");
+    private static final Color PARASITE_EDGE = Color.web("#1d140c", 0.9);
     private static final double CHOP_SHAKE = 0.25;   // seconds the tree shakes after a chop
     private static final double WIND_SWAY = 3.5;     // pixels the treetop leans in a windstorm
     private static final Color HEALTH_HIGH = Color.web("#6fe05a");
@@ -64,6 +66,8 @@ public class PlotController {
     private final Tooltip tooltip = new Tooltip();
     // final picture of the tree: later glyphs overwrite earlier ones, like a terminal
     private final char[][] cells = new char[Plot.ROWS][Plot.COLS];
+    /** How far each row leans this frame (wind sway, chop shake); parasites move with it. */
+    private final double[] rowShift = new double[Plot.ROWS];
     private final Color[][] inks = new Color[Plot.ROWS][Plot.COLS];
     private Plot plot;
     private GardenController garden;
@@ -117,9 +121,13 @@ public class PlotController {
                 : species.displayName + " (" + species.traits + ")";
         String age = plot.getState() == Plot.State.EMPTY ? "" :
                 "\nAge: " + garden.getClock().describeAge(plot.getPlantedDay());
-        tooltip.setText(String.format("%s - %s%nSoil moisture: %.0f%%%s%nHealth: %.0f%%%s%n%s",
+        String needs = plot.getState() == Plot.State.EMPTY ? "" : String.format("%nNeeds %d mm water a day; vulnerable to %s",
+                plot.getWaterRequirement(), plot.getParasites().isEmpty() ? "no parasites" : String.join(", ", plot.getParasites()));
+        String pests = plot.getInfestation() == null ? "" : String.format("%nINFESTED with %s (strength %.0f%%)",
+                plot.getInfestation(), plot.getInfestationStrength() * 100);
+        tooltip.setText(String.format("%s - %s%nSoil moisture: %.0f%%%s%nHealth: %.0f%%%s%s%s%n%s",
                 plot.getName(), about, plot.getMoisture(),
-                plot.isSprinklerOn() ? " (sprinkler on)" : "", plot.getHealth(), age, plot.getStatusText()));
+                plot.isSprinklerOn() ? " (sprinkler on)" : "", plot.getHealth(), age, needs, pests, plot.getStatusText()));
 
         GraphicsContext g = canvas.getGraphicsContext2D();
         g.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
@@ -146,6 +154,9 @@ public class PlotController {
         }
         if (plot.getState() == Plot.State.MATURE && !plot.isBurning()) {
             drawSparkle(g, nanos);
+        }
+        if (plot.getInfestation() != null) {
+            drawParasites(g, time);
         }
     }
 
@@ -281,7 +292,6 @@ public class PlotController {
      */
     private void drawTree(GraphicsContext g, double time, double sway, double shake) {
         double phase = (plot.getSeed() & 0xFF) / 40.0;
-        double[] rowShift = new double[Plot.ROWS];
         for (int row = 0; row < Plot.ROWS; row++) {
             double height = Math.max(0, (Plot.START_Y - row) / (double) Plot.START_Y);
             rowShift[row] = shake + sway * height * (Math.sin(time * 2.6 + phase) + 0.35 * Math.sin(time * 7.3 + row * 0.4));
@@ -370,6 +380,28 @@ public class PlotController {
         double y = BED_TOP - 2 + bob;
         g.strokeText("*", x, y);
         g.fillText("*", x, y);
+    }
+
+    /** Tiny parasites crawling over the plant's visible cells: more of them the stronger the infestation. */
+    private void drawParasites(GraphicsContext g, double time) {
+        java.util.List<double[]> spots = new java.util.ArrayList<double[]>();
+        for (int row = 0; row < Plot.ROWS; row++) {
+            for (int col = 0; col < Plot.COLS; col++) {
+                if (cells[row][col] != ' ') spots.add(new double[]{col * CELL_W + rowShift[row], row * CELL_H});
+            }
+        }
+        if (spots.isEmpty()) return;
+        int count = 4 + (int) Math.round(plot.getInfestationStrength() * 4);
+        g.setFill(PARASITE);
+        g.setStroke(PARASITE_EDGE);
+        g.setLineWidth(1);
+        for (int i = 0; i < count; i++) {
+            double[] spot = spots.get((int) (leafChance(i * 7 + 1) * spots.size()));
+            double x = spot[0] + 1 + Math.sin(time * 3 + i) * 1.2;
+            double y = spot[1] + 2 + Math.cos(time * 2.5 + i * 2) * 1.2;
+            g.fillOval(x, y, 2.6, 2.6);
+            g.strokeOval(x, y, 2.6, 2.6);
+        }
     }
 
     /** A fixed pseudo-random number in [0, 1) per leaf, so the same leaves fall each time. */

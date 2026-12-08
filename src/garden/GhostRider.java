@@ -16,7 +16,7 @@ import javafx.scene.paint.Color;
  * He can't be stopped. The fires can: by hand (click a burning tree to throw water
  * on it), by the sprinklers, or by rain.
  */
-public class HellfireRider extends Bug {
+public class GhostRider extends Bug {
 
     private static final double SPEED = 150;              // pixels per second
     private static final double PIXEL = 2;
@@ -76,14 +76,14 @@ public class HellfireRider extends Bug {
      * @param y     the ground line he rides along
      * @param width width of the field, so he knows where to leave
      */
-    public HellfireRider(List<PlotController> row, double y, double width, boolean fromLeft, Random rng) {
+    public GhostRider(List<PlotController> row, double y, double width, boolean fromLeft, Random rng) {
         super(fromLeft ? -50 : width + 50, y, rng);
         this.row = row;
         this.direction = fromLeft ? 1 : -1;
         this.endX = fromLeft ? width + 60 : -60;
         this.rowName = row.get(0).getPlot().getName() + " to " + row.get(row.size() - 1).getPlot().getName();
         vx = SPEED * direction;
-        GardenLog.alert(GardenLog.Category.INTRUDER, "A Hellfire Rider is tearing along the row from %s, setting it on fire!", rowName);
+        GardenLog.alert(GardenLog.Category.INTRUDER, "A Ghost Rider is tearing along the row from %s, setting it on fire!", rowName);
     }
 
     @Override
@@ -100,9 +100,11 @@ public class HellfireRider extends Bug {
             }
         }
 
-        // a trail of fire behind the back wheel
+        // a trail of fire behind the back wheel, until he has left the field
+        // (if it kept growing after that, it would never burn out and he would never leave)
+        boolean gone = direction > 0 ? x > endX : x < endX;
         sinceTrail += dt;
-        while (sinceTrail > 0.025) {
+        while (!gone && sinceTrail > 0.025) {
             sinceTrail -= 0.025;
             double rear = x - direction * (BODY.getWidth() / 2.0 - REAR_HUB) * PIXEL;
             trail.add(new double[]{rear + rng.nextGaussian() * 2, y - 1, 0});
@@ -113,9 +115,8 @@ public class HellfireRider extends Bug {
             if (flame[2] > TRAIL_LIFE) it.remove();
         }
 
-        boolean gone = direction > 0 ? x > endX : x < endX;
         if (gone && trail.isEmpty()) {
-            GardenLog.info(GardenLog.Category.INTRUDER, "The Hellfire Rider is gone. %d tree%s along %s caught fire",
+            GardenLog.info(GardenLog.Category.INTRUDER, "The Ghost Rider is gone. %d tree%s along %s caught fire",
                     burned, burned == 1 ? "" : "s", rowName);
             return false;
         }

@@ -1,7 +1,9 @@
 package garden;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * One tilled plot on the farm: the tree growing in it and its soil moisture.
@@ -9,8 +11,11 @@ import java.util.List;
  * {@link #tick} runs the plant's biology: soil dries out (or is watered by rain and
  * by its sprinkler, which the {@link WateringSystem} switches), growth speed depends
  * on moisture, season and weather, and a finished tree is auto-harvested after a while.
- * Dry soil, cockroaches, wind, root rot and frost cost the tree health; at zero it dies,
- * and a dead tree has to be chopped down before the bed can be replanted.
+ * Dry soil, cockroaches, parasites, wind, root rot and frost cost the tree health; at zero
+ * it dies, and a dead tree has to be chopped down before the bed can be replanted.
+ *
+ * Each plant has its own needs: a daily water requirement and the parasites it is vulnerable
+ * to. They start as its species' values, and the gardener can change them when planting by hand.
  */
 public class Plot {
 
@@ -39,6 +44,13 @@ public class Plot {
     private static final double RAIN_DOUSE = 6.0;       // and so does rain
     /** Above this bed temperature (°C, = 104°F) trees suffer heat stress. The GUI's climate never gets this hot. */
     public static final double HEAT_LIMIT = 40.0;
+    /** Health a fresh parasite infestation eats per simulated second (30 a day if nobody treats it). */
+    public static final double PARASITE_DAMAGE = 3.0;
+    /** An infestation weaker than this is gone. */
+    public static final double INFESTATION_CLEARED = 0.15;
+    /** Limits of a plant's daily water requirement, in mm. */
+    public static final int MIN_WATER = 1;
+    public static final int MAX_WATER = 100;
 
     /** EMPTY: a dead tree was chopped down and the bed is waiting to be replanted. */
     public enum State { GROWING, WILTING, MATURE, DEAD, EMPTY }
@@ -63,15 +75,41 @@ public class Plot {
     private boolean charred;       // the tree burned to death
     private double recoveryRate = RECOVERY;
     private boolean parasitesFed;   // a parasite fed since the last tick, so no healing this tick
+    private int waterRequirement = Species.JUNIPER.waterRequirement;   // mm a day
+    private List<String> parasites = Species.JUNIPER.getParasites();
+    private String infestation;     // the parasite feeding on the plant now, or null
+    private double infestationStrength;   // 1 = fresh, up to 2; sprays bring it down
 
     public Plot(String name, double moisture) {
         this.name = name;
         this.moisture = moisture;
     }
 
-    /** Generates a fresh tree for this plot. */
+    /** Generates a fresh tree for this plot, with its species' usual needs. */
     public void plant(Species species, long seed, int baseLife, int baseMultiplier, double today) {
+        plant(species, seed, baseLife, baseMultiplier, today, species.waterRequirement, species.getParasites());
+    }
+
+    /**
+     * Generates a fresh plant with the needs the gardener chose.
+     *
+     * @param waterRequirement mm of water a day, kept within {@value #MIN_WATER}-{@value #MAX_WATER};
+     *                         a plant that needs more than its species' usual amount dries out faster
+     * @param parasites        the parasites it is vulnerable to (blank names are dropped)
+     */
+    public void plant(Species species, long seed, int baseLife, int baseMultiplier, double today,
+                      int waterRequirement, List<String> parasites) {
         this.species = species;
+        this.waterRequirement = Math.max(MIN_WATER, Math.min(MAX_WATER, waterRequirement));
+        List<String> cleaned = new ArrayList<String>();
+        if (parasites != null) {
+            for (String parasite : parasites) {
+                if (parasite != null && !parasite.trim().isEmpty()) cleaned.add(parasite.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        this.parasites = Collections.unmodifiableList(cleaned);
+        this.infestation = null;
+        this.infestationStrength = 0;
         this.plantedDay = today;
         this.seed = seed;
         int life = Math.max(6, baseLife + species.lifeModifier);
@@ -87,7 +125,9 @@ public class Plot {
         this.sprinklerOn = false;
         this.burning = 0;
         this.charred = false;
-        GardenLog.info(GardenLog.Category.PLANT, "%s: planted a %s (%d growth steps)", name, species.displayName, glyphs.size());
+        GardenLog.info(GardenLog.Category.PLANT, "%s: planted a %s (%d growth steps, needs %d mm water a day, vulnerable to %s)",
+                name, species.displayName, glyphs.size(), this.waterRequirement,
+                this.parasites.isEmpty() ? "no parasites" : String.join(", ", this.parasites));
     }
 
     /**
@@ -112,6 +152,8 @@ public class Plot {
         // soil dries out (faster in a drought, and some species are thirstier than others)
         double drain = DRAIN_RATE * weather.drainMultiplier * season.drain;
         if (weather == Weather.DROUGHT) drain *= species.droughtFactor;
+        // a plant that needs more water than its species usually does uses it up faster
+        drain *= (double) waterRequirement / species.waterRequirement;
         moisture = Math.max(0, moisture - drain * dt);
         moisture = Math.min(100, moisture + rainfall * dt);
         if (sprinklerOn) {
@@ -135,8 +177,10 @@ public class Plot {
         double frost = temperature < 0 ? species.frostDamage : 0;
         double fire = burning > 0 ? FIRE_DAMAGE : 0;
         double heat = temperature > HEAT_LIMIT ? species.heatDamage : 0;
-        double[] amounts = {drought, wind, rot, frost, fire, heat};
-        String[] causes = {"drought (dry soil)", "windstorm", "root rot (waterlogged soil)", "frost", "fire", "heat stress"};
+        double pests = infestation != null ? PARASITE_DAMAGE * infestationStrength : 0;
+        double[] amounts = {drought, wind, rot, frost, fire, heat, pests};
+        String[] causes = {"drought (dry soil)", "windstorm", "root rot (waterlogged soil)", "frost", "fire", "heat stress",
+                infestation + " infestation"};
         for (int i = 0; i < amounts.length; i++) {
             damage += amounts[i];
             if (amounts[i] > worst) {
@@ -209,7 +253,7 @@ public class Plot {
 
     /** A heavy blow, like a giant fist. */
     public void smash(double damage) {
-        hurt(damage, "being smashed by the Green Brute");
+        hurt(damage, "being smashed by the Hulk");
     }
 
     /** Set by the {@link WateringSystem}. */
@@ -234,6 +278,48 @@ public class Plot {
         if (damage <= 0) return;
         parasitesFed = true;
         hurt(damage, parasite);
+    }
+
+    /** True if this plant is vulnerable to the parasite (any case, singular or plural). */
+    public boolean isVulnerableTo(String parasite) {
+        String wanted = Species.normalize(parasite);
+        if (wanted.isEmpty()) return false;
+        for (String known : parasites) {
+            if (Species.normalize(known).equals(wanted)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A parasite outbreak reaches this plant. Only a living plant vulnerable to it is infested;
+     * if it already has parasites, the infestation gets stronger (up to twice a fresh one).
+     *
+     * @return true if the plant is now infested by it
+     */
+    public boolean infest(String parasite) {
+        if (!hasTree() || !isVulnerableTo(parasite)) return false;
+        if (infestation == null) {
+            infestation = parasite.trim().toLowerCase(Locale.ROOT);
+            infestationStrength = 1;
+        } else {
+            infestationStrength = Math.min(2, infestationStrength + 1);
+        }
+        return true;
+    }
+
+    /**
+     * One spray of pesticide on the leaves: it kills {@code share} of the parasites. It never
+     * restores health; the plant heals on its own once nothing is feeding on it.
+     *
+     * @return true if this spray cleared the infestation
+     */
+    public boolean spray(double share) {
+        if (infestation == null) return false;
+        infestationStrength *= 1 - Math.max(0, Math.min(1, share));
+        if (infestationStrength >= INFESTATION_CLEARED) return false;
+        infestation = null;
+        infestationStrength = 0;
+        return true;
     }
 
     /** Rain soaking into the bed all at once, in moisture percentage points. */
@@ -263,6 +349,8 @@ public class Plot {
         if (health == 0) {
             dead = true;
             sprinklerOn = false;
+            infestation = null;
+            infestationStrength = 0;
             GardenLog.alert(GardenLog.Category.PLANT, "%s (%s): DIED from %s", name, species.displayName, cause);
         }
     }
@@ -314,7 +402,7 @@ public class Plot {
             case DEAD:
                 return String.format("Dead. Click to chop it down (%d/%d)", chops, CHOPS_TO_FELL);
             case EMPTY:
-                return "Empty bed. Click to plant a new bonsai";
+                return "Empty bed. Click to choose what to plant";
             default:
                 return String.format("Growing %d%%", (int) (100 * getProgress()));
         }
@@ -329,6 +417,14 @@ public class Plot {
     public boolean isSprinklerOn() { return sprinklerOn; }
     public double getHealth() { return health; }
     public int getChops() { return chops; }
+    /** This plant's own daily water requirement, in mm. */
+    public int getWaterRequirement() { return waterRequirement; }
+    /** The parasites this plant is vulnerable to (lower case; can't be changed from outside). */
+    public List<String> getParasites() { return parasites; }
+    /** The parasite feeding on it now, or null. */
+    public String getInfestation() { return infestation; }
+    /** 1 for a fresh infestation, up to 2; 0 when there is none. */
+    public double getInfestationStrength() { return infestationStrength; }
 
     /** A living tree stands here (not dead, not chopped down). */
     public boolean hasTree() { return !dead && !empty; }

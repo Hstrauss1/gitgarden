@@ -29,8 +29,8 @@ public class Critters implements Wildlife {
     /** Rare events: seconds (of bug time) between visits, picked at random in this range. */
     private static final double RIDER_EVERY_MIN = 150;
     private static final double RIDER_EVERY_MAX = 330;
-    private static final double BRUTE_EVERY_MIN = 180;
-    private static final double BRUTE_EVERY_MAX = 380;
+    private static final double HULK_EVERY_MIN = 180;
+    private static final double HULK_EVERY_MAX = 380;
 
     private static final Color SPLAT = Color.web("#4a3a12");
     private static final Color SPLAT_GOO = Color.web("#9fae3c");
@@ -46,12 +46,12 @@ public class Critters implements Wildlife {
     private int stomped;
     private boolean populated;
     private double riderTimer;
-    private double bruteTimer;
+    private double hulkTimer;
 
     public Critters(List<PlotController> plots) {
         this.plots = plots;
         riderTimer = between(RIDER_EVERY_MIN, RIDER_EVERY_MAX);
-        bruteTimer = between(BRUTE_EVERY_MIN, BRUTE_EVERY_MAX);
+        hulkTimer = between(HULK_EVERY_MIN, HULK_EVERY_MAX);
     }
 
     private double between(double min, double max) {
@@ -99,10 +99,10 @@ public class Critters implements Wildlife {
             riderTimer = between(RIDER_EVERY_MIN, RIDER_EVERY_MAX);
             summonRider();
         }
-        bruteTimer -= dt;
-        if (bruteTimer <= 0) {
-            bruteTimer = between(BRUTE_EVERY_MIN, BRUTE_EVERY_MAX);
-            summonBrute();
+        hulkTimer -= dt;
+        if (hulkTimer <= 0) {
+            hulkTimer = between(HULK_EVERY_MIN, HULK_EVERY_MAX);
+            summonHulk();
         }
 
         // copy, because a visitor may be added while the others are moving
@@ -129,7 +129,7 @@ public class Critters implements Wildlife {
             if (bug instanceof Cockroach) bug.draw(g, time);
         }
         for (Bug bug : bugs) {
-            if (bug instanceof HellfireRider || bug instanceof GreenBrute) bug.draw(g, time);
+            if (bug instanceof GhostRider || bug instanceof Hulk) bug.draw(g, time);
         }
         for (Bug bug : bugs) {
             if (bug instanceof Ladybug || bug instanceof Bee) bug.draw(g, time);
@@ -158,12 +158,12 @@ public class Critters implements Wildlife {
     // ---- rare events ----
 
     /**
-     * Sends a Hellfire Rider along a random row that still has living trees.
+     * Sends a Ghost Rider along a random row that still has living trees.
      *
      * @return false if one is already here, or there's nothing to burn
      */
     public boolean summonRider() {
-        if (width <= 0 || has(HellfireRider.class)) return false;
+        if (width <= 0 || has(GhostRider.class)) return false;
         PlotController start = randomLivingPlot();
         if (start == null) return false;
         double rowTop = start.getRoot().getBoundsInParent().getMinY();
@@ -172,29 +172,29 @@ public class Critters implements Wildlife {
             if (Math.abs(view.getRoot().getBoundsInParent().getMinY() - rowTop) < 1) row.add(view);
         }
         double ground = bedOf(start)[1] + 12;
-        bugs.add(new HellfireRider(row, ground, width, rng.nextBoolean(), rng));
+        bugs.add(new GhostRider(row, ground, width, rng.nextBoolean(), rng));
         return true;
     }
 
     /**
-     * Sends a Green Brute in from the left or right fence.
+     * Sends a Hulk in from the left or right fence.
      *
      * @return false if one is already here, or there are no trees to smash
      */
-    public boolean summonBrute() {
-        if (width <= 0 || has(GreenBrute.class)) return false;
+    public boolean summonHulk() {
+        if (width <= 0 || has(Hulk.class)) return false;
         PlotController near = randomLivingPlot();
         if (near == null) return false;
         double y = bedOf(near)[1] + 14;
-        bugs.add(new GreenBrute(rng.nextBoolean() ? -30 : width + 30, y, width, rng));
+        bugs.add(new Hulk(rng.nextBoolean() ? -30 : width + 30, y, width, rng));
         return true;
     }
 
-    /** A click on the Green Brute pokes him; returns true if it hit him. */
+    /** A click on the Hulk pokes him; returns true if it hit him. */
     public boolean pokeAt(double px, double py) {
         for (Bug bug : bugs) {
-            if (bug instanceof GreenBrute && ((GreenBrute) bug).isHit(px, py)) {
-                ((GreenBrute) bug).poke();
+            if (bug instanceof Hulk && ((Hulk) bug).isHit(px, py)) {
+                ((Hulk) bug).poke();
                 return true;
             }
         }

@@ -56,15 +56,15 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | F13 | **Pest control module:** pest sensors confirm a feeding cockroach for 2 s, then spray it. Each spray uses 15 units of a 100-unit tank that refills at 0.6 units/s. |
 | F14 | **Replanting module:** removes trees that have been dead for 1 day and replants beds that have been empty for half a day. |
 | F15 | Each module can be switched on or off at run time, and shows a live status line. |
-| F16 | User actions: water a plot by hand (+35% moisture), harvest a mature tree, chop a dead tree (3 chops), plant an empty bed, stomp a cockroach, toggle a spigot, force the weather, pause, change speed (1x-256x), Replant All, change Life and Multiplier. |
+| F16 | User actions: water a plot by hand (+35% moisture), harvest a mature tree, chop a dead tree (3 chops), plant an empty bed (choosing the plant type, its water need and its parasites), stomp a cockroach, toggle a spigot, force the weather, pause, change speed (1x-256x), Replant All, change Life and Multiplier. |
 | F17 | A sensors panel shows air temperature, average soil moisture and the number of pests feeding. A totals panel shows harvests, deaths, chops, stomps, sprays and water used. |
 | F18 | The log records every event with real time, game time, level, category and a plain-English message, both in the app and in a file. |
 | F19 | The in-app log can be filtered by category and minimum level, searched by text, and set to follow new entries. |
 | F20 | The log writes a daily report at the end of every in-game day. |
 | F21 | An in-app help window shows the user manual. |
 | F22 | Trees left at MATURE are harvested automatically after 10 s, and a new tree is planted. |
-| F23 | **Rare events:** a Hellfire Rider occasionally rides along one row and sets its trees on fire. A burning tree loses 7 health/s and its soil dries fast; sprinklers, rain or a click of water put the fire out. |
-| F24 | **Rare events:** a Green Brute occasionally smashes 3-5 trees (45 health each). The gardener can calm him with 5 clicks. Both events can also be triggered from the menu. |
+| F23 | **Rare events:** a Ghost Rider occasionally rides along one row and sets its trees on fire. A burning tree loses 7 health/s and its soil dries fast; sprinklers, rain or a click of water put the fire out. |
+| F24 | **Rare events:** a Hulk occasionally smashes 3-5 trees (45 health each). The gardener can calm him with 5 clicks. Both events can also be triggered from the menu. |
 | F25 | **Garden Simulation API:** `GardenSimulationAPI` has `initializeGarden()`, `getPlants()`, `rain(int)`, `temperature(int)`, `parasite(String)` and `getState()` exactly as the API document specifies, plus `parasites(String)` and `getStatus()`, the names its example script uses. It runs with no GUI, and a copy in the default package means a script needs no imports. |
 | F26 | **Config file:** `initializeGarden()` plants the garden from `garden-config.json` (`{"plants": [{"name": ..., "amount": ...}]}`). Every variety is always planted, and there are always at least 10 plants. A missing or broken file falls back to 10 of each plant type (60 plants); unknown names and bad amounts are skipped. Each fix is logged as a warning. |
 | F27 | **API time:** `initializeGarden()` starts day 1. Each real hour is one simulated day of 40 steps (0.25 simulated seconds each). A background clock keeps the garden and the log moving between calls, and every call first catches up with the clock. Health carries over from day to day. |
@@ -73,6 +73,7 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | F30 | **Parasites:** `parasite(name)` infests every living plant whose species is vulnerable to it. Names match ignoring case, spaces, `-`/`_` and a plural "s". A general name (`"insects"`, `"bugs"`, `"pests"`, `"parasites"`; the API document's example uses `"insects"`) infests every living plant with the first parasite on its own list. An infestation eats 3 health/s × severity (30 a day), and the plant can't heal while it feeds. A repeat infestation raises the severity, up to 2. |
 | F31 | **API modules:** four modules run every step: Watering (shared with the GUI), **Drainage** (a bed's drain opens above 93% moisture and closes below 85%, removing up to 8 points/s), **Climate control** (heating cables below 37°F add 8°C; a shade cloth and misting above 95°F take off 6°C) and **Parasite control** (finds an infestation after 1 s, then sprays every 1 s, each spray killing 40%). Spraying never restores health. |
 | F32 | **API log:** `log.txt` opens with a legend, then has one line per event: real time, simulated day, level, event, event value, plants alive/total and a plain-English explanation (the `DAY, EVENT, EVENT_VALUE, PLANTS_ALIVE` format the API document suggests). Each day ends with an `END_OF_DAY` summary, and `getState()` adds a report by species, by plant and by module. |
+| F33 | **Plant needs and parasite outbreaks (GUI):** each plant has its own daily water requirement and list of parasites, starting from its type's values; the gardener can change both when planting by hand (UC5). A plant that needs more water than its type usually does dries out faster in proportion. **Trigger event → Parasite outbreak** infests every living plant vulnerable to the chosen parasite; an infestation eats 3 health/s and stops healing, and pest control's leaf sensors find it after 1 s and spray every 1 s, each spray killing 40%, never restoring health. |
 
 ### 2.2 Non-functional requirements
 
@@ -102,7 +103,7 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | **Game clock** | Secondary, system | Drives time forward. It starts the automatic use cases on every simulation step. |
 | **Environment** | Secondary, system | The weather and temperature, which act on the plots. |
 | **Wildlife** | Secondary, system | Bees, ladybugs and cockroaches moving on the field. |
-| **Intruders** | Secondary, system | The Hellfire Rider and the Green Brute, who turn up now and then and damage trees. |
+| **Intruders** | Secondary, system | The Ghost Rider and the Hulk, who turn up now and then and damage trees. |
 | **Test script** | Primary, external program | The graders' Java program. It drives the Garden Simulation API: `initializeGarden()`, then `rain()`, `temperature()` or `parasite()` once a simulated day, and `getState()` at the end. |
 | **Background clock** | Secondary, system | In an API run, the `garden-clock` thread that advances the simulation 40 times a simulated day. |
 
@@ -132,8 +133,8 @@ The garden is not hardcoded to survive. If its subsystems are switched off, or o
 | UC16 | Replant automatically | Game clock (Replanting module) |
 | UC17 | Simulate time, weather and growth | Game clock |
 | UC18 | Recover from an error | System |
-| UC19 | Fight a fire (Hellfire Rider) | Gardener / Watering module |
-| UC20 | Calm the Green Brute | Gardener |
+| UC19 | Fight a fire (Ghost Rider) | Gardener / Watering module |
+| UC20 | Calm the Hulk | Gardener |
 | UC21 | Initialize the garden from the config file | Test script |
 | UC22 | Get the living plant types | Test script |
 | UC23 | Make it rain | Test script |
@@ -190,10 +191,14 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
 - **Precondition:** the plot is EMPTY.
 - **Main flow:**
   1. The gardener clicks the bed (stump with a green +).
-  2. The system picks a random species and seed.
-  3. The system generates the tree's glyphs with the cbonsai algorithm.
-  4. The plot resets to health 100 and starts GROWING.
-  5. The system logs a USER entry and a PLANT entry naming the species.
+  2. The system opens the planting window with a plant type already selected and that type's usual water need and parasites filled in.
+  3. The gardener picks a plant type and, if they like, changes its water need (1-100 mm a day) and the parasites it is vulnerable to, then clicks Plant.
+  4. The system generates the plant's glyphs with the cbonsai algorithm, using a random seed.
+  5. The plot resets to health 100 and starts GROWING, with the chosen needs.
+  6. The system logs a USER entry and a PLANT entry naming the species and its needs.
+- **Alternatives:**
+  - 3a. The gardener clicks Cancel: the bed stays empty, and the cancel is logged.
+  - 3b. The replanting module filled the bed while the window was open: nothing changes, and this is logged.
 
 #### UC6: Stomp a cockroach
 
@@ -319,7 +324,7 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
 
 #### UC19: Fight a fire
 
-- **Actors:** Hellfire Rider (trigger), Watering module, Gardener
+- **Actors:** Ghost Rider (trigger), Watering module, Gardener
 - **Main flow:**
   1. The rider enters at one end of a row and rides across. Each tree he passes catches fire (logged ALERT PLANT `ON FIRE`).
   2. Each burning tree loses 7 health/s, and its soil dries 10%/s.
@@ -330,11 +335,11 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
   - 3b. It is raining: the fire burns out seven times faster.
   - 3c. The Watering module is off and nobody helps: the tree burns to death (`DIED from fire`) and is drawn as charcoal.
 
-#### UC20: Calm the Green Brute
+#### UC20: Calm the Hulk
 
-- **Actors:** Green Brute (trigger), Gardener
+- **Actors:** Hulk (trigger), Gardener
 - **Main flow:**
-  1. The brute enters from the side (logged ALERT INTRUDER), walks to a living tree and smashes it, taking 45 health (logged WARN INTRUDER).
+  1. The Hulk enters from the side (logged ALERT INTRUDER), walks to a living tree and smashes it, taking 45 health (logged WARN INTRUDER).
   2. He repeats this for 3-5 trees, then leaves.
   3. The gardener clicks him. Each poke is logged as USER. On the fifth poke he calms down and leaves early.
 - **Postcondition:** smashed trees heal at the normal recovery rate if nothing else is hurting them.
@@ -472,7 +477,7 @@ UC1-UC20 belong to the JavaFX GUI and UC21-UC28 to the scripted API. Their use c
 | US12 | gardener | different species with different strengths | my choices and the weather matter | In a windstorm cherry and maple lose health while pine doesn't; in frost, pine and juniper hardly suffer. |
 | US13 | new user | an in-app manual | I can learn the controls without leaving the app | The Help button opens a window that lists every control, module and log feature. |
 | US14 | gardener | to force the weather | I can see how the garden copes | Choosing an event starts it at once and logs it. |
-| US15 | gardener | surprise disasters | the garden stays exciting and I have to react | At 1x speed a Hellfire Rider or Green Brute turns up every 15-35 in-game days; both can be triggered from the menu. |
+| US15 | gardener | surprise disasters | the garden stays exciting and I have to react | At 1x speed a Ghost Rider or Hulk turns up every 15-35 in-game days; both can be triggered from the menu. |
 | US16 | gardener | to put out fires | I can save a row the rider set alight | Clicking a burning tree puts the fire out; sprinklers and rain also put fires out. |
 | US17 | grader | to seed the garden from a config file | every test run starts from a known garden | `initializeGarden()` plants what `garden-config.json` lists; with no file, 10 of each species; always at least 10 plants and every variety. |
 | US18 | grader | `getPlants()` to tell me each living type's water needs and parasites | I can pick realistic rain amounts and parasites | The three lists line up by index, and a species leaves them when its last plant dies. |
@@ -567,7 +572,7 @@ The nouns in the problem statement and use cases became these classes. The verbs
 | replanting | `ReplantingSystem` | Clearing dead trees and replanting | Plot, Garden |
 | sensor | `Sensor` (interface), `MoistureSensor`, `TemperatureSensor`, `PestSensor` | Noisy readings | Plot, Garden, Critters |
 | insect | `Bug` (abstract), `Ladybug`, `Bee`, `Cockroach` | Movement, drawing, pollinating and eating | Critters, PlotController |
-| intruder | `HellfireRider`, `GreenBrute` (both extend `Bug`) | Riding a row and igniting it; walking to trees and smashing them; being poked | Critters, Plot, PlotController |
+| intruder | `GhostRider`, `Hulk` (both extend `Bug`) | Riding a row and igniting it; walking to trees and smashing them; being poked | Critters, Plot, PlotController |
 | pixel art | `PixelSprite` | Drawing a character grid as square pixels, optionally mirrored | — |
 | wildlife | `Critters` | Spawning, updating and drawing insects; stomping and spraying | Bug, PlotController |
 | pest, the creatures on the field (as the model sees them) | `Pest`, `Wildlife` (interfaces) | What pest control needs to know: who is eating which tree, and how to spray one | implemented by Cockroach and Critters |
@@ -605,7 +610,7 @@ The nouns in the problem statement and use cases became these classes. The verbs
 | F5 | `GameClock`, `GameClock.Season` |
 | F6, F7 | `WeatherSystem`, `Weather`, `Garden.getAirTemperature` |
 | F8, F9 | `Critters`, `Bug`, `Ladybug`, `Bee`, `Cockroach` |
-| F23, F24 | `HellfireRider`, `GreenBrute`, `PixelSprite`, `Plot.ignite` / `smash`, `Critters.summonRider` / `summonBrute` / `pokeAt` |
+| F23, F24 | `GhostRider`, `Hulk`, `PixelSprite`, `Plot.ignite` / `smash`, `Critters.summonRider` / `summonHulk` / `pokeAt` |
 | F10 | `Pipe`, `Spigot`, `Irrigation` |
 | F11 | `WateringSystem`, `MoistureSensor` |
 | F12 | `HeatingSystem`, `TemperatureSensor` |

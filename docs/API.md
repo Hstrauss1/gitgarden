@@ -153,7 +153,7 @@ Every event type, real example lines and more searches are in [LOG_GUIDE.md](LOG
 ## Tests
 
 ```bash
-scripts/test.sh               # builds everything and runs the 67 JUnit tests
+scripts/test.sh               # builds everything and runs the 75 JUnit tests
 ```
 
 | Test class | Covers |

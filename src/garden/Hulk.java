@@ -16,7 +16,7 @@ import javafx.scene.paint.Color;
  * and can kill a weakened tree outright. Poke him (click him) enough times and he
  * calms down and leaves early.
  */
-public class GreenBrute extends Bug {
+public class Hulk extends Bug {
 
     private static final double SPEED = 75;
     private static final double PIXEL = 2.5;
@@ -116,12 +116,12 @@ public class GreenBrute extends Bug {
     private boolean calmed;
     private boolean facingLeft;
 
-    public GreenBrute(double x, double y, double width, Random rng) {
+    public Hulk(double x, double y, double width, Random rng) {
         super(x, y, rng);
         this.width = width;
         this.rampage = 3 + rng.nextInt(3);
         GardenLog.alert(GardenLog.Category.INTRUDER,
-                "A Green Brute stomped into the garden and wants to smash %d trees! Click him %d times to calm him down",
+                "A Hulk stomped into the garden and wants to smash %d trees! Click him %d times to calm him down",
                 rampage, POKES_TO_CALM);
     }
 
@@ -173,7 +173,7 @@ public class GreenBrute extends Bug {
                 double exitX = x < width / 2 ? -60 : width + 60;
                 walkTo(exitX, y, calmed ? SPEED * 1.6 : SPEED * 1.2, dt);
                 if (Math.abs(x - exitX) < 4 && dust.isEmpty()) {
-                    GardenLog.info(GardenLog.Category.INTRUDER, "The Green Brute is gone. He smashed %d tree%s",
+                    GardenLog.info(GardenLog.Category.INTRUDER, "The Hulk is gone. He smashed %d tree%s",
                             smashed.size(), smashed.size() == 1 ? "" : "s");
                     return false;
                 }
@@ -221,14 +221,14 @@ public class GreenBrute extends Bug {
             double v = 30 + rng.nextDouble() * 50;
             dust.add(new double[]{x + rng.nextGaussian() * 6, y - 14, Math.cos(a) * v, Math.sin(a) * v, 0});
         }
-        GardenLog.warn(GardenLog.Category.INTRUDER, "Green Brute SMASHED %s (%s): health now %.0f%%",
+        GardenLog.warn(GardenLog.Category.INTRUDER, "Hulk SMASHED %s (%s): health now %.0f%%",
                 plot.getName(), plot.getSpecies().displayName, plot.getHealth());
     }
 
     private void leave(String why) {
         if (mode == Mode.LEAVING) return;
         mode = Mode.LEAVING;
-        GardenLog.info(GardenLog.Category.INTRUDER, "The Green Brute is leaving (%s)", why);
+        GardenLog.info(GardenLog.Category.INTRUDER, "The Hulk is leaving (%s)", why);
     }
 
     /** True if a click at (px, py) lands on him. */
@@ -243,10 +243,10 @@ public class GreenBrute extends Bug {
         pokes++;
         if (pokes >= POKES_TO_CALM) {
             calmed = true;
-            GardenLog.info(GardenLog.Category.USER, "Poked the Green Brute (%d/%d): he calmed down", pokes, POKES_TO_CALM);
+            GardenLog.info(GardenLog.Category.USER, "Poked the Hulk (%d/%d): he calmed down", pokes, POKES_TO_CALM);
             leave("calmed down by the gardener");
         } else {
-            GardenLog.info(GardenLog.Category.USER, "Poked the Green Brute (%d/%d)", pokes, POKES_TO_CALM);
+            GardenLog.info(GardenLog.Category.USER, "Poked the Hulk (%d/%d)", pokes, POKES_TO_CALM);
         }
     }
 

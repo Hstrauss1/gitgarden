@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.TreeSet;
 
 /**
  * The whole garden model: plots, pipes, the calendar, the weather and the automated
@@ -88,6 +89,49 @@ public final class Garden {
     public void replant(Plot plot) {
         Species[] all = Species.values();
         plot.plant(all[random.nextInt(all.length)], random.nextLong(), baseLife, baseMultiplier, clock.getDays());
+    }
+
+    /** Plants the species the gardener chose, with the needs they gave it. */
+    public void plant(Plot plot, Species species, int waterRequirement, List<String> parasites) {
+        plot.plant(species, random.nextLong(), baseLife, baseMultiplier, clock.getDays(), waterRequirement, parasites);
+    }
+
+    /**
+     * A parasite outbreak: every living plant vulnerable to it is infested, and pest control
+     * has to find and spray it.
+     *
+     * @return how many plants were infested
+     */
+    public int outbreak(String parasite) {
+        if (parasite == null || parasite.trim().isEmpty()) {
+            GardenLog.warn(GardenLog.Category.PEST, "Parasite outbreak with no parasite name: nothing happened");
+            return 0;
+        }
+        String name = parasite.trim();
+        int infested = 0;
+        TreeSet<String> kinds = new TreeSet<String>();
+        for (Plot plot : plots) {
+            if (plot.infest(name)) {
+                infested++;
+                kinds.add(plot.getSpecies().displayName);
+            }
+        }
+        if (infested == 0) {
+            GardenLog.warn(GardenLog.Category.PEST, "Parasite outbreak of %s: no living plant is vulnerable to it, nothing was infested", name);
+        } else {
+            GardenLog.warn(GardenLog.Category.PEST, "Parasite outbreak of %s: %d plants infested (%s)", name, infested, String.join(", ", kinds));
+        }
+        return infested;
+    }
+
+    /** Every parasite a plant type or a living plant in the garden is vulnerable to, sorted. */
+    public List<String> knownParasites() {
+        TreeSet<String> all = new TreeSet<String>();
+        for (Species species : Species.values()) all.addAll(species.getParasites());
+        for (Plot plot : plots) {
+            if (plot.hasTree()) all.addAll(plot.getParasites());
+        }
+        return new ArrayList<String>(all);
     }
 
     public void harvest(Plot plot, boolean byHand) {

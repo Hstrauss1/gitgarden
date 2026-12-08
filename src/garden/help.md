@@ -94,15 +94,19 @@ The numbers match the picture at the top of this manual.
 - **Multiplier** sets how much new trees branch (2 to 8).
 - **Help** opens this manual.
 - **Change weather** (in the bar below the toolbar) forces Clear, Rain, Drought or Windstorm.
-- **Trigger event** brings in a Hellfire Rider or a Green Brute right away (see Rare events).
+- **Trigger event** brings in a Ghost Rider or a Hulk right away (see Rare events), or starts a **Parasite outbreak**: pick a parasite from the list, and every living plant vulnerable to it is infested. Pest control's leaf spray then has to clear it.
 
 ## Clicking in the garden
 
 - **Growing or wilting tree:** click to water it by hand (+35% soil moisture). If it's on fire, the water puts the fire out.
-- **Green Brute:** click him 5 times to calm him down; he leaves without smashing any more trees.
+- **Hulk:** click him 5 times to calm him down; he leaves without smashing any more trees.
 - **Mature tree** (gold star): click to harvest it. A new tree is planted.
 - **Dead tree** (grey): click 3 times to chop it down.
-- **Empty bed** (stump with a green +): click to plant a new bonsai.
+- **Empty bed** (stump with a green +): click to choose what to plant. A window opens where you pick the plant type (Juniper, Cherry Blossom, Japanese Maple, Pine, Rose or Tomato) and set its needs:
+  - **Water (mm a day):** starts at the type's usual amount. A plant that needs more water dries out faster, so the sprinklers run more often for it.
+  - **Vulnerable to:** the parasites that can infest it, separated by commas. It starts with the type's usual list; add or remove names, or leave it empty for a plant no parasite attacks.
+
+  Click **Plant**, or **Cancel** to leave the bed empty. Hover a plant to see its needs.
 - **Cockroach:** click it to stomp it.
 - **Spigot** (the chrome tap at the left end of each pipe): click to shut off or reopen that row's water. A blue cap means open; red means closed.
 
@@ -126,11 +130,11 @@ The numbers match the picture at the top of this manual.
 
 Every so often one of two troublemakers shows up: roughly every 15 to 35 in-game days at 1x speed. At higher speeds they come less often in game time, because visitors move at most 4x. You can also bring them in with **Trigger event**.
 
-- **Hellfire Rider:** a skeleton biker with a flaming skull roars along one row of beds and sets every tree in that row on fire, leaving a trail of flames. He can't be stopped, but the fires can.
+- **Ghost Rider:** a skeleton biker with a flaming skull roars along one row of beds and sets every tree in that row on fire, leaving a trail of flames. He can't be stopped, but the fires can.
   - A burning tree loses 7 health per second. The fire also bakes the soil dry, which makes the Watering module switch that bed's sprinkler on.
   - A running sprinkler or rain makes the fire burn out much faster. Clicking a burning tree throws water on it and puts the fire out at once.
   - With the Watering module off, a whole row can burn to the ground. A tree that burns to death is left as black charcoal.
-- **Green Brute:** a huge green brute stomps in from the side and smashes 3 to 5 trees, one after another. Each smash takes 45 health, so a tree that is already hurt can die from one blow. Click him 5 times to calm him down and he leaves early.
+- **Hulk:** a huge green brute stomps in from the side and smashes 3 to 5 trees, one after another. Each smash takes 45 health, so a tree that is already hurt can die from one blow. Click him 5 times to calm him down and he leaves early.
 
 ## The six plant types
 
@@ -153,7 +157,7 @@ Every tree has health from 0 to 100. It loses health when:
 - the bed is below 0°C (frost),
 - a cockroach is eating it,
 - it is on fire,
-- or the Green Brute smashes it.
+- or the Hulk smashes it.
 
 When nothing is hurting a tree, it recovers 2 health per second. At 0 health the tree dies, and the log records the cause. The Auto-replanting module clears it a day later, or you can chop it down and replant it yourself.
 
@@ -163,7 +167,7 @@ Each module has a checkbox. Untick it to switch the module off. The subsystems r
 
 - **Watering:** moisture sensors in each bed turn that bed's sprinkler on below 30% and off at 90%. A closed spigot cuts off the whole row, whatever the module wants.
 - **Heating:** a temperature sensor turns on heating cables in the beds below 3°C and off above 6°C. They warm the beds by 8°C. The cables glow orange while on.
-- **Pest control:** bed sensors confirm a feeding cockroach for 2 seconds, then spray it. Each spray uses 15% of the tank, which refills slowly. When the tank is empty you have to stomp them yourself.
+- **Pest control:** bed sensors confirm a feeding cockroach for 2 seconds, then spray it. Each spray uses 15% of the tank, which refills slowly. When the tank is empty you have to stomp them yourself. Leaf sensors also find parasite infestations (small yellow specks crawling over a plant) after about 1 second, then a leaf spray kills 40% of the parasites every second until they are gone, usually 4 sprays. Spraying never heals the plant; it heals on its own once nothing feeds on it.
 - **Auto-replanting:** chops down trees that have been dead for a full day and replants beds left empty for half a day.
 
 ## Garden totals and the status bar
@@ -179,7 +183,7 @@ Each module can be checked by switching it off and watching the trees suffer. Sp
 - **Watering:** untick Watering, then choose Drought from Change weather. The soil goes pale, trees wilt, and if you leave them they die. The log shows `DIED from drought (dry soil)`. Tick Watering again and the sprinklers come back on.
 - **A single row:** instead of switching Watering off, click one spigot so its cap turns red. Only that row dries out.
 - **Heating:** wait for winter (months 10 to 12) and untick Heating. On cold nights the log raises a frost ALERT, and cherry and maple trees lose health.
-- **Pest control:** untick Pest control. Cockroaches now eat trees until you stomp them.
+- **Pest control:** untick Pest control. Cockroaches now eat trees until you stomp them, and a parasite outbreak (Trigger event) eats 3 health a second from every infested plant until it dies, about 3 days of game time.
 - **Auto-replanting:** untick it, and dead trees stay where they are until you chop them.
 
 ## The log

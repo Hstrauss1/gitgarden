@@ -12,12 +12,12 @@ Keep your bonsai alive through droughts, storms and cockroaches, across days, mo
 | Click a grown tree (gold star) | Harvest it; a new one is planted (grown trees also auto-harvest after 10s) |
 | Click a cockroach | Stomp it before it eats your tree |
 | Click a dead tree 3 times | Chop it down, leaving a stump |
-| Click an empty bed (stump with a green +) | Plant a new bonsai |
+| Click an empty bed (stump with a green +) | Choose what to plant (any of the six types) and set its water need and parasites |
 | Click a spigot | Shut off (or turn on) that row's overhead pipe |
 | Change weather menu | Start rain, a drought or a windstorm right now |
-| Trigger event menu | Bring in a Hellfire Rider (sets a row of trees on fire) or a Green Brute (smashes trees) |
+| Trigger event menu | Bring in a Ghost Rider (sets a row of trees on fire) or a Hulk (smashes trees), or start a parasite outbreak |
 | Click a burning tree | Throw water on it and put the fire out |
-| Click the Green Brute 5 times | Calm him down so he leaves early |
+| Click the Hulk 5 times | Calm him down so he leaves early |
 | Speed | 1x up to 256x (a full year in about 14 seconds) |
 
 Hover a plot for its species, traits, moisture, health and age. A health bar appears on a bed's
@@ -42,7 +42,7 @@ modules off and the trees die of drought, frost and pests.
 |---|---|---|
 | `WateringSystem` | `MoistureSensor` per bed | Sprinkler on below 30% soil moisture, off at 90%; a closed spigot overrides it |
 | `HeatingSystem` | `TemperatureSensor` | Bed heating cables on below 3°C, off above 6°C (+8°C to the beds); they glow orange |
-| `PestControlSystem` | `PestSensor` | Confirms a feeding cockroach for 2 s, then sprays it (15% of a slowly refilling tank) |
+| `PestControlSystem` | `PestSensor`, leaf sensors | Confirms a feeding cockroach for 2 s, then sprays it (15% of a slowly refilling tank); finds parasite infestations after 1 s and leaf-sprays them until they're gone (never heals) |
 | `ReplantingSystem` | plot states | Chops trees dead for a day, replants beds empty for half a day |
 
 ## The log
@@ -89,14 +89,14 @@ Rose and Tomato are the two non-tree plants. The same generator grows them with 
 | Class | Role |
 |---|---|
 | `BonsaiGenerator` | cbonsai's `branch()` / `setDeltas()` / `chooseString()`: weighted dice rolls pick each step's `dx, dy`; branches spawn trunk splits, left/right shoots, and leafy `DYING`/`DEAD` sprays as their life runs out. |
-| `Plot` | One plot: tree glyphs, soil moisture, health, and the simulation step (drying, sprinklers, growth, damage from drought, wind and rot, dying, chopping, empty beds). |
+| `Plot` | One plot: tree glyphs, soil moisture, health, the plant's own needs (water a day, parasites) and any infestation, and the simulation step (drying, sprinklers, growth, damage from drought, wind, rot and parasites, dying, chopping, empty beds). |
 | `Species` | Juniper, Cherry Blossom, Japanese Maple, Pine, plus the non-tree Rose and Tomato: leaf characters, colours, life/multiplier tweaks, weather reactions, water needs and parasites. |
 | `GameClock` | Turns simulated seconds into hours, days, months, seasons and years; each `Season` changes weather odds, growth, drying and pests. |
 | `Weather` / `WeatherSystem` | Clear, drought, rain and windstorm, and the random event roller (odds set by the season). |
 | `WeatherView` | Draws rain streaks, drought haze and sun glow, wind gusts and blowing leaves, season tints and night over the whole lawn. |
 | `Bug` | Base class for anything that moves on the field: smooth steering plus shared drawing helpers. |
 | `Ladybug`, `Bee`, `Cockroach` | Ladybugs drift around; bees visit leafy trees and pollinate them (faster growth); cockroaches sneak in under the nearest fence, eat a tree's health, and must be stomped. |
-| `HellfireRider`, `GreenBrute` | Rare events: a pixel-art biker who rides along a row setting trees on fire, and a pixel-art brute who smashes trees until he is calmed down. |
+| `GhostRider`, `Hulk` | Rare events: a pixel-art biker who rides along a row setting trees on fire, and a pixel-art brute who smashes trees until he is calmed down. |
 | `PixelSprite` | Draws pixel art written as rows of characters, mirrored for the other direction. |
 | `Critters` | Owns every bug and splat, spawns cockroaches, handles stomping, and answers bugs' questions about the field. |
 | `Pest`, `Wildlife` | The model's view of the creatures: who is eating which tree, and how to spray one. `Cockroach` and `Critters` implement them, so the model and the API need no JavaFX. |
@@ -110,6 +110,7 @@ Rose and Tomato are the two non-tree plants. The same generator grows them with 
 | `Sensor`, `MoistureSensor`, `TemperatureSensor`, `PestSensor` | Noisy sensor readings that the modules act on. |
 | `GardenLog` | The event log: file plus in-memory list, levels, categories, rotation at 20 MB; never throws. |
 | `HelpWindow` + `help.md` | The in-app user manual. |
+| `PlantDialog` | The window that opens on an empty bed: pick the plant type and set its water need and parasites. |
 | `GardenController` + `garden.fxml` | Main window, toolbar, calendar/weather bar, the Systems and Log sidebar, and the `AnimationTimer` loop (sub-stepped so high speeds stay accurate). |
 | `PlotController` + `plot.fxml` | One plot, loaded once per plot: a trapezoid soil bed with the tree standing out of it; soil colour shows moisture, leaves brown and fall as health drops, trees sway in wind, shake when chopped, and leave a stump. |
 

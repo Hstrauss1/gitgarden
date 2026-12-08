@@ -43,7 +43,7 @@ A first outline for the final presentation: about 12 slides, around 15 minutes i
 1. The garden at 1x: trees, roses and tomatoes, sprinklers switching on.
 2. Speed up to 64x and force a drought; sprinklers keep up.
 3. Untick the Watering module; plants wilt, and the log shows WARN then ALERT.
-4. Trigger the Hellfire Rider and put out a fire by clicking.
+4. Trigger the Ghost Rider and put out a fire by clicking.
 5. Open the Log tab, filter by ALERT.
 
 **9. Demo: the API** (about 2 minutes):
@@ -52,7 +52,7 @@ A first outline for the final presentation: about 12 slides, around 15 minutes i
 3. Show `log.txt` filling up, then the `getState()` report.
 
 **10. Testing.**
-- 67 JUnit tests (TESTING.md section 1), including tests that switch a module off and check that plants then suffer.
+- 75 JUnit tests (TESTING.md section 1), including tests that switch a module off and check that plants then suffer.
 - The balance check: 200 random 24-day runs, all plants alive.
 - 24-hour real-time runs of the API and the GUI (fill in the results after the freeze).
 

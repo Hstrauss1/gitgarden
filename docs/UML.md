@@ -49,9 +49,9 @@ The use cases of the JavaFX garden. Mermaid has no native use case diagram, so t
 
 ```mermaid
 flowchart LR
-    Gardener(["👤 Gardener"])
-    Evaluator(["👤 Evaluator"])
-    Clock(["⏱ Game clock"])
+    Gardener(["Gardener"])
+    Evaluator(["Evaluator"])
+    Clock(["Game clock"])
 
     subgraph System["Computerized Bonsai Garden"]
         UC1(["UC1 Observe the garden"])
@@ -73,9 +73,9 @@ flowchart LR
         UC17(["UC17 Simulate time, weather, growth"])
         UC18(["UC18 Recover from an error"])
         UC19(["UC19 Fight a fire"])
-        UC20(["UC20 Calm the Green Brute"])
+        UC20(["UC20 Calm the Hulk"])
     end
-    Intruders(["🔥 Intruders"])
+    Intruders(["Intruders"])
     Intruders --- UC19 & UC20
     Gardener --- UC19 & UC20
     UC2 -. "«extend»" .-> UC19
@@ -98,9 +98,9 @@ The Garden Simulation API is a second way to run the garden: a test script calls
 
 ```mermaid
 flowchart LR
-    Script(["👤 Test script (grader)"])
-    Evaluator(["👤 Evaluator"])
-    Ticker(["⏱ Background clock<br/>1 real hour = 1 day"])
+    Script(["Test script (grader)"])
+    Evaluator(["Evaluator"])
+    Ticker(["Background clock<br/>1 real hour = 1 day"])
 
     subgraph API["Garden Simulation API (no GUI)"]
         UC21(["UC21 Initialize the garden from the config file"])
@@ -157,12 +157,12 @@ flowchart TB
     end
 
     subgraph Wild["garden: wildlife"]
-        Cr["Critters · Bug · Ladybug · Bee · Cockroach<br/>HellfireRider · GreenBrute · PixelSprite"]
+        Cr["Critters · Bug · Ladybug · Bee · Cockroach<br/>GhostRider · Hulk · PixelSprite"]
     end
 
     subgraph GUI["garden: JavaFX user interface"]
         App["GardenApp · GardenController · PlotController"]
-        Views["Irrigation · Spigot · WeatherView<br/>GrassTexture · HelpWindow"]
+        Views["Irrigation · Spigot · WeatherView<br/>GrassTexture · HelpWindow · PlantDialog"]
         Res["garden.fxml · plot.fxml · garden.css · help.md"]
     end
 
@@ -211,6 +211,9 @@ classDiagram
         +step(dt double)
         +addPipe(pipe Pipe)
         +replant(plot Plot)
+        +plant(plot, species, waterRequirement, parasites)
+        +outbreak(parasite String) int
+        +knownParasites() List~String~
         +harvest(plot Plot, byHand boolean)
         +getAirTemperature() double
         +getWatering() WateringSystem
@@ -233,9 +236,18 @@ classDiagram
         -String lastDamage
         -double recoveryRate
         -boolean parasitesFed
+        -int waterRequirement
+        -List~String~ parasites
+        -String infestation
+        -double infestationStrength
         +RECOVERY = 2.0$
         +HEAT_LIMIT = 40.0$
+        +PARASITE_DAMAGE = 3.0$
         +plant(species, seed, life, multiplier, today)
+        +plant(species, seed, life, multiplier, today, waterRequirement, parasites)
+        +isVulnerableTo(parasite String) boolean
+        +infest(parasite String) boolean
+        +spray(share double) boolean
         +tick(dt, weather, season, temperature) boolean
         +tick(dt, weather, season, temperature, rainfall) boolean
         +setSprinkler(on boolean)
@@ -432,9 +444,14 @@ classDiagram
         -Map~Pest,Double~ watching
         -double tank
         -int killed
+        -Map~Plot,Double~ infested
+        -int cleared
+        +LEAF_SPRAY_KILLS = 0.4$
         #run(dt, garden)
         #shutDown(garden)
+        -sprayLeaves(dt, garden)
         +getTankPercent() double
+        +getCleared() int
     }
 
     class ReplantingSystem {
@@ -561,7 +578,7 @@ classDiagram
         +getMealName() String
     }
 
-    class HellfireRider {
+    class GhostRider {
         +FIRE_SECONDS = 30$
         -List~PlotController~ row
         -List~double[]~ trail
@@ -570,7 +587,7 @@ classDiagram
         +draw(g, time)
     }
 
-    class GreenBrute {
+    class Hulk {
         +SMASH_DAMAGE = 45$
         +POKES_TO_CALM = 5$
         -Mode mode
@@ -598,12 +615,12 @@ classDiagram
     Bug <|-- Ladybug
     Bug <|-- Bee
     Bug <|-- Cockroach
-    Bug <|-- HellfireRider
-    Bug <|-- GreenBrute
-    HellfireRider ..> PixelSprite
-    GreenBrute ..> PixelSprite
-    HellfireRider ..> Plot : ignite()
-    GreenBrute ..> Plot : smash()
+    Bug <|-- GhostRider
+    Bug <|-- Hulk
+    GhostRider ..> PixelSprite
+    Hulk ..> PixelSprite
+    GhostRider ..> Plot : ignite()
+    Hulk ..> Plot : smash()
     Wildlife <|.. Critters
     Pest <|.. Cockroach
     Critters "1" *-- "*" Bug
@@ -681,6 +698,12 @@ classDiagram
         +show(owner Window)$
     }
 
+    class PlantDialog {
+        <<utility>>
+        +show(owner, plotName, suggested)$ Optional~Choice~
+        +split(text String)$ List~String~
+    }
+
     class GardenLog {
         <<utility>>
         -Listener listener$
@@ -752,6 +775,7 @@ classDiagram
     GardenController ..> Irrigation
     GardenController ..> WeatherView
     GardenController ..> HelpWindow
+    GardenController ..> PlantDialog : empty bed clicked
     GardenController ..> GardenLog : setListener(showInLogTab)
     GardenController ..> GrassTexture : lawn background
     GardenLog --> Listener : notifies
@@ -1005,7 +1029,7 @@ stateDiagram-v2
     end note
     note left of Growing
         Any living tree can also be burning
-        (Hellfire Rider): -7 health/s until
+        (Ghost Rider): -7 health/s until
         watered, rained on or burned out
     end note
     note right of Dead

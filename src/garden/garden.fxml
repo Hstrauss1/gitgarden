@@ -71,8 +71,9 @@
             </MenuButton>
             <MenuButton text="Trigger event" styleClass="weather-menu">
                 <items>
-                    <MenuItem text="Hellfire Rider (sets a row on fire)" onAction="#onSummonRider"/>
-                    <MenuItem text="Green Brute (smashes trees)" onAction="#onSummonBrute"/>
+                    <MenuItem text="Ghost Rider" onAction="#onSummonRider"/>
+                    <MenuItem text="Hulk" onAction="#onSummonHulk"/>
+                    <MenuItem text="Parasite outbreak..." onAction="#onParasiteOutbreak"/>
                 </items>
             </MenuButton>
         </HBox>

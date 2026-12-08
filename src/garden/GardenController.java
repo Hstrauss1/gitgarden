@@ -467,9 +467,25 @@ public class GardenController {
         if (felled) garden.noteFelled();
     }
 
+    /** Asks what to plant (and its needs), then plants it; cancelling leaves the bed empty. */
     public void plantByHand(Plot plot) {
-        GardenLog.info(GardenLog.Category.USER, "%s: planting a new bonsai by hand", plot.getName());
-        garden.replant(plot);
+        Window owner = lawn.getScene() == null ? null : lawn.getScene().getWindow();
+        Species[] all = Species.values();
+        java.util.Optional<PlantDialog.Choice> choice = PlantDialog.show(owner, plot.getName(), all[new Random().nextInt(all.length)]);
+        if (!choice.isPresent()) {
+            GardenLog.info(GardenLog.Category.USER, "%s: planting cancelled, the bed stays empty", plot.getName());
+            return;
+        }
+        PlantDialog.Choice c = choice.get();
+        if (plot.getState() != Plot.State.EMPTY) {
+            // the replanting module may have filled the bed while the dialog was open
+            GardenLog.info(GardenLog.Category.USER, "%s was replanted automatically while the dialog was open; nothing changed", plot.getName());
+            return;
+        }
+        GardenLog.info(GardenLog.Category.USER, "%s: planting a %s by hand (%d mm water a day, vulnerable to %s)",
+                plot.getName(), c.species.displayName, c.waterRequirement,
+                c.parasites.isEmpty() ? "no parasites" : String.join(", ", c.parasites));
+        garden.plant(plot, c.species, c.waterRequirement, c.parasites);
     }
 
     public GameClock getClock() {
@@ -505,18 +521,35 @@ public class GardenController {
 
     @FXML
     private void onSummonRider() {
-        GardenLog.info(GardenLog.Category.USER, "Summoned a Hellfire Rider");
+        GardenLog.info(GardenLog.Category.USER, "Summoned a Ghost Rider");
         if (!critters.summonRider()) {
-            GardenLog.info(GardenLog.Category.USER, "No Hellfire Rider came (one is already here, or there are no trees)");
+            GardenLog.info(GardenLog.Category.USER, "No Ghost Rider came (one is already here, or there are no trees)");
         }
     }
 
     @FXML
-    private void onSummonBrute() {
-        GardenLog.info(GardenLog.Category.USER, "Summoned a Green Brute");
-        if (!critters.summonBrute()) {
-            GardenLog.info(GardenLog.Category.USER, "No Green Brute came (one is already here, or there are no trees)");
+    private void onSummonHulk() {
+        GardenLog.info(GardenLog.Category.USER, "Summoned a Hulk");
+        if (!critters.summonHulk()) {
+            GardenLog.info(GardenLog.Category.USER, "No Hulk came (one is already here, or there are no trees)");
         }
+    }
+
+    /** Asks which parasite, then infests every living plant vulnerable to it. */
+    @FXML
+    private void onParasiteOutbreak() {
+        Window owner = lawn.getScene() == null ? null : lawn.getScene().getWindow();
+        List<String> known = garden.knownParasites();
+        javafx.scene.control.ChoiceDialog<String> dialog = new javafx.scene.control.ChoiceDialog<String>(
+                known.isEmpty() ? null : known.get(0), known);
+        if (owner != null) dialog.initOwner(owner);
+        dialog.setTitle("Parasite outbreak");
+        dialog.setHeaderText("Which parasite? Every living plant vulnerable to it is infested.");
+        dialog.setContentText("Parasite:");
+        java.util.Optional<String> picked = dialog.showAndWait();
+        if (!picked.isPresent()) return;
+        GardenLog.info(GardenLog.Category.USER, "Triggered a parasite outbreak of %s", picked.get());
+        garden.outbreak(picked.get());
     }
 
     @FXML
