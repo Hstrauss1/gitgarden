@@ -109,7 +109,7 @@ switching a module off leads to deaths. Every event is written to a searchable l
 guarded against exceptions, and a scripted, GUI-free \emph{Garden Simulation API} lets a grader's program drive the
 same model for 24 real hours while everything is recorded in \code{log.txt}. The design applies Booch's elements of
 the object model and the template method, facade and dependency-inversion ideas. The model and the API compile on a
-plain JDK with no JavaFX. The project is covered by 67 JUnit tests, a balance check of 1{,}000 random 24-day runs,
+plain JDK with no JavaFX. The project is covered by 75 JUnit tests, a balance check of 1{,}000 random 24-day runs,
 and real-time 24-hour runs.
 \end{abstract}
 
@@ -141,7 +141,7 @@ The garden is not hard-coded to survive. If its subsystems are switched off or o
 records why.
 
 \subsection{Functional requirements}
-The analysis lists 32 functional requirements (F1--F32). Table~\ref{tab:freq} groups them; the full wording is in
+The analysis lists 33 functional requirements (F1--F33). Table~\ref{tab:freq} groups them; the full wording is in
 \code{docs/ANALYSIS.md}.
 
 \begin{table}[H]
@@ -166,6 +166,9 @@ F18--F22 & Event log (in the app and in a file) with filters and search, a daily
 F23--F24 & Rare events: the Ghost Rider (sets a row on fire) and the Hulk (smashes 3--5 trees). \\
 F25--F32 & Garden Simulation API: the six specified methods plus aliases, the config file, API time, rain,
            temperature, parasites, the API modules and \code{log.txt}. \\
+F33      & Plant needs in the GUI: each plant's water requirement and parasites can be set when planting by hand;
+           \emph{Trigger event $\rightarrow$ Parasite outbreak} infests every vulnerable plant, and pest control's
+           leaf spray clears it without restoring health. \\
 \bottomrule
 \end{tabularx}
 \caption{Functional requirements, grouped.}
@@ -571,7 +574,7 @@ years.
 \section{Testing}
 
 \subsection{Unit tests}
-\code{scripts/test.sh} builds the whole project and runs all \textbf{67 JUnit 5 tests}. It also compiles the API
+\code{scripts/test.sh} builds the whole project and runs all \textbf{75 JUnit 5 tests}. It also compiles the API
 with only the plain JDK visible, so the build fails if the model or the API ever starts to depend on JavaFX.
 
 \begin{table}[H]
@@ -591,8 +594,10 @@ with only the plain JDK visible, so the build fails if the model or the API ever
   shade cloth, parasites, general names like \code{"insects"} infesting every living plant, an unknown name
   (\code{"locusts"}) infesting nothing, pest control never healing, dead types leaving \code{getPlants()}, bad input, a full random
   run with no errors. \\
+\code{PlantNeedsTest}         & 8  & Per-plant water requirement and parasites set at planting, faster drying for
+  thirstier plants, outbreaks infesting only vulnerable plants, the leaf spray clearing them without healing. \\
 \midrule
-\textbf{Total} & \textbf{67} & \\
+\textbf{Total} & \textbf{75} & \\
 \bottomrule
 \end{tabularx}
 \caption{JUnit test classes.}
@@ -737,10 +742,10 @@ Click a plot & Water it (+35\% soil moisture); puts out a fire \\
 Click a grown tree (gold star) & Harvest it; a new one is planted (grown trees also auto-harvest after 10\,s) \\
 Click a cockroach & Stomp it before it eats your tree \\
 Click a dead tree 3 times & Chop it down, leaving a stump \\
-Click an empty bed (stump with a green +) & Plant a new bonsai \\
+Click an empty bed (stump with a green +) & Choose the plant, its daily water need and its parasites, then plant it \\
 Click a spigot & Shut off (or turn on) that row's overhead pipe \\
 Change weather menu & Start rain, a drought or a windstorm right now \\
-Trigger event menu & Bring in a Ghost Rider or a Hulk \\
+Trigger event menu & Bring in a Ghost Rider or a Hulk, or start a parasite outbreak \\
 Click the Hulk 5 times & Calm him down so he leaves early \\
 Speed & 1x up to 256x (a full year in about 14 seconds) \\
 \bottomrule
