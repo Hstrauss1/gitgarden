@@ -671,9 +671,36 @@ The assignment asks for requirements gathered from gardening books, a gardener a
 - **Non-tree plants share the tree generator.** Rose and Tomato are drawn by the same cbonsai generator with a much shorter life, so they look like low bushes rather than true shrubs or vines.
 - **Time.** A day lasts 10 simulated seconds, so growth, healing and pest damage are scaled to be visible in minutes rather than weeks.
 
-### 9.3 Reference consultation: Gemini Hydrogen (horticultural & simulation parameter check)
+### 9.3 Gardener interviews: Sue Ivy & Luis Lopez
 
-To verify our horticultural baselines and simulation thresholds across all six plant varieties, we conducted a structured technical consultation with **Gemini Hydrogen** (AI horticultural and systems modeling reference).
+To gather domain requirements from experienced practitioners, we interviewed two local gardening professionals: **Sue Ivy** (46 years of experience as a gardener, trained by a botanist in Pleasanton, CA) and **Luis Lopez** (SCU Facilities Landscaper, 2 years of campus grounds maintenance experience).
+
+#### Sue Ivy — Gardener (46 years experience, email interview)
+
+| # | Question | Answer | How it impacted the feature it checks or confirms |
+|---|---|---|---|
+| 1 | How do you decide when to water, and what signs show a plant is too dry or too wet? | Always inspect the soil first (surface dryness, clay vs. loamy texture, digging down with a hand trowel) and aerate soil for plants like roses rather than watering blindly. | Confirms moisture-sensor-driven irrigation per bed (`ON_BELOW = 30%`, `OFF_ABOVE = 90%`, F11) rather than a fixed schedule, plus `Drainage` to keep soil from staying waterlogged (F31). |
+| 2 | Of Juniper, pine, Japanese maple, cherry, rose and tomato, which need the most water, and which the least? | Tomatoes have the highest water needs and damage easily due to soft stems; pine does not want much water at all when planted properly. | Confirms `Species.TOMATO` as the thirstiest species (`30 mm/day`) and conifers (`Pine` 15 mm/day, `Juniper` 10 mm/day) at the low end of daily water demand (F28). |
+| 3 | Which of them suffer most in a heatwave, and which in frost? How fast does frost kill a tomato? | Roses and Japanese maples suffer most in heatwaves (maples often need "Cloud Cover" spray against sunburn, and roses burn); one night of freezing frost kills an unprotected tomato in just a few hours because it lacks a woody stem. | Confirms high heat stress on `Japanese Maple` (`2.0/s`) and `Rose`, `ClimateControl` shade/misting above 95°F (F31), and severe frost vulnerability on `Tomato` (`3.0/s`, F3). |
+| 4 | Which pests do you see most on each plant? Are hornworms and whiteflies the main tomato pests? | Mites and aphids are the biggest Bay Area pests (identifiable by webbing or visible colonies); hornworms and whiteflies are major tomato pests alongside aphids and spider mites. | Confirms the species parasite lists in `Species` (`aphids`, `spider mites`, `hornworms`, `whiteflies`, F30). |
+| 5 | How quickly does an untreated infestation do real damage, and how do you treat it? | Severe infestations on soft plants cause rapid damage if unchecked; treat organically with Neem oil and water sprays to knock insects off without harsh chemicals. | Confirms rapid health loss from untreated parasites (`3.0 health/s`, F30) and multi-spray contact treatment (`40%` reduction per spray in `PestControlSystem` & `ParasiteControl`, F13, F31). |
+| 6 | After treatment, how long does a plant take to look healthy again? | Recovery depends on severity and prior health—mild damage (<20–30%) on woody plants recovers gradually over time, whereas >50% damage often kills the plant. | Confirms separating pest elimination from biological recovery: spraying removes pests without adding health, and plants heal gradually (`2.0 health/s`) only after pests are cleared (F30, US20). |
+| 7 | What would you want an automated garden to alert you about first? | Sensors can fail and cannot replace a human eye watching every plant, so alerting on water needs and letting the gardener step in directly is essential. | Confirms noisy `Sensor` modeling with `try/catch` fault recovery (NF1), clear water/wilting `WARN` and `ALERT` logs (F18), and full manual overrides to water, chop, plant, and toggle modules (F15, F16). |
+
+#### Luis Lopez — SCU Facilities Landscaper (2 years experience, in-person interview)
+
+| # | Question | Answer | How it impacted the feature it checks or confirms |
+|---|---|---|---|
+| 1 | How do you decide when to water, and what signs show a plant is too dry or too wet? | Water less in winter and more in summer due to heat and sun; on SCU's campus, irrigation is automated so manual soil checking isn't needed daily. | Confirms seasonal drying modifiers (`Winter` 60% vs. `Summer` 125% drying, F5) paired with automated `WateringSystem` sprinkler control (F11). |
+| 2 | Which plants at SCU suffer most in a heatwave, and which in frost? | Campus plants are mostly year-round perennials, so they rarely suffer if watered well; whenever a plant does wilt and die, facilities removes and replaces it. | Confirms automated `ReplantingSystem` (chopping dead plants after 1 day and replanting empty beds after 0.5 days, F14) and manual chop/replant controls (F16). |
+| 3 | Which pests do you see most around the plants here at SCU? | Pest activity is generally low, but when whiteflies or fungus appear, crews spray affected plants with soapy water. | Confirms `whiteflies` as a tracked pest (`Species.TOMATO`, F30) and automated `PestControlSystem` / `ParasiteControl` spray responses (F13, F31). |
+| 4 | How quickly does an untreated infestation do real damage, and how do you treat it? | Untreated infestations spread and cause real damage within just a few days, so facilities inspects plants frequently and removes badly infected plants to protect neighbors. | Confirms ~3½-day lethality for untreated infestations (`3.0 health/s`, F30, NF11) and 1–2 s automated sensor detection (`PestSensor` & leaf sensors, F13, F31). |
+| 5 | After treatment, how long does a plant take to look healthy again? | Usually 3–5 days to clear the infection and recover, with soapy water acting as a barrier while the plant rebounds. | Confirms multi-spray clearance followed by multi-day natural health regeneration (`2.0 health/s` when unharmed, F30). |
+| 6 | What would you want an automated garden to look like? | Show the planting area, visualize how plants look as they grow, simulate growth across weather conditions, and allow simulating droughts (critical in California) to see how plants react. | Confirms the 40-bed `Canvas` field with procedural cbonsai growth (`BonsaiGenerator`, F1, F2), seasonal/weather simulation (`WeatherSystem`, F6), and manual weather/spigot drought testing (`Change weather`, `Spigot`, F10, F16). |
+
+### 9.4 Reference consultation: Gemini Hydrogen (horticultural & simulation parameter check)
+
+To verify our horticultural baselines and simulation thresholds across all six plant varieties alongside the grower interviews, we conducted a structured technical consultation with **Gemini Hydrogen** (AI horticultural and systems modeling reference).
 
 **Consultee:** Gemini Hydrogen · AI Horticultural & Systems Modeling Reference · December 2026 · Interactive technical consultation
 

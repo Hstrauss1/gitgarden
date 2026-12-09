@@ -6,21 +6,21 @@ Presentation outline for the final demo: 12 slides, around 15 minutes including 
 
 | Part | Slides | Minutes | Speaker |
 |---|---|---|---|
-| Problem and requirements | 1-3 | 3 | _TBD_ |
-| Object-oriented design | 4-7 | 5 | _TBD_ |
-| Live demo (GUI, then API) | 8-9 | 4 | _TBD_ |
-| Testing and results | 10-11 | 2 | _TBD_ |
-| Lessons learned, questions | 12 | 1 + Q&A | _TBD_ |
+| Problem and requirements | 1-3 | 3 | _Benjamin_ |
+| Object-oriented design | 4-7 | 5 | _Hudson_ |
+| Live demo (GUI, then API) | 8-9 | 4 | _Hudson_ |
+| Testing and results | 10-11 | 2 | _Jay and Benjamin_ |
+| Lessons learned, questions | 12 | 1 + Q&A | _Hudson, Jay, and Benjamin_ |
 
 ## Slides
 
-**1. Title.** Computerized Bonsai Garden: CSEN 275, team names, repo link (github.com/Hstrauss1/gitgarden). Background: the garden screenshot (`docs/images/garden-overview.png`).
+**1. Title.** Computerized Bonsai Garden: CSEN 275, team names (Hudson Strauss, Benjamin Castillo, Jay Im), repo link (github.com/Hstrauss1/gitgarden). Background: the garden screenshot (`docs/images/garden-overview.png`).
 
 **2. The problem.** A garden that keeps 40 plants of six types alive through weather, seasons and pests with as little human help as possible. It must log every event, run unattended for 24+ hours, and expose an API a grading script can drive without the GUI. Source: ANALYSIS.md section 1.
 
 **3. Requirements and research.**
 - Functional and non-functional requirements (F1-F33, NF1-NF12), use cases UC1-UC28, user stories. One sample of each, not the whole list.
-- Where the numbers came from: Bonsai Empire and UC IPM sources (ANALYSIS.md 9.1), and our technical consultation with Gemini Hydrogen (9.3).
+- Where the numbers came from: Bonsai Empire and UC IPM sources (ANALYSIS.md 9.1), gardener interviews with Sue and Luis (9.3), and our technical consultation with Gemini Hydrogen (9.4).
 - Six plant types: four bonsai trees plus the non-tree Rose and Tomato, each with its own water need, weak spots and parasites.
 
 **4. Architecture.** One diagram: the model (`Garden`, `Plot`, `Species`, modules, sensors) in the middle, with two drivers: the JavaFX GUI (`GardenController`, FXML) and the scripted API (`garden.api`). The model has no JavaFX, which is what lets the API run on a plain JDK. Source: UML.md class diagrams.

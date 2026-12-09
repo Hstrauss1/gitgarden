@@ -9,9 +9,9 @@ Keep your bonsai alive through droughts, storms and cockroaches, across days, mo
 - **User Manual:** [docs/USER_MANUAL.md](docs/USER_MANUAL.md) (also available in-app via the **Help** button)
 - **Garden Simulation API:** [docs/API.md](docs/API.md) (no-GUI scripted interface that logs to `log.txt`)
 - **Log Guide:** [docs/LOG_GUIDE.md](docs/LOG_GUIDE.md) (GUI log and API `log.txt` formats, levels, and search examples)
-- **Requirements & Object-Oriented Analysis:** [docs/ANALYSIS.md](docs/ANALYSIS.md) (use cases, user stories, scenarios, traceability, and horticultural sources)
+- **Requirements & Object-Oriented Analysis:** [docs/ANALYSIS.md](docs/ANALYSIS.md) (use cases, user stories, scenarios, traceability, gardener interviews, and horticultural sources)
 - **UML Diagrams:** [docs/UML.md](docs/UML.md) (use case, class, state, sequence, and activity diagrams)
-- **Testing & Verification:** [docs/TESTING.md](docs/TESTING.md) (75 JUnit 5 tests, 24-hour real-time runs, and 1,000-run balance checks)
+- **Testing & Verification:** [docs/TESTING.md](docs/TESTING.md) (75 JUnit 5 tests, 24-hour real-time API runs, 1,000-run balance checks, and 8-hour `256x` GUI endurance run)
 - **Presentation Outline:** [docs/PRESENTATION.md](docs/PRESENTATION.md) (12-slide demo and architecture walkthrough)
 
 ## Playing
@@ -60,9 +60,10 @@ click, and a daily report) in the **Log** tab (filter by category or level, and 
 
 Each module, each plot's update, each plot's drawing and each whole frame runs inside its own `try/catch`.
 A problem is logged as `ERROR` with its stack trace and counted in the status bar, and the garden carries on.
-There is also a default uncaught-exception handler. An unattended test at 256x (about 9 simulated years; at 1x
-a simulated year takes one real hour) finished with 0 errors and 0 tree deaths with the modules on. Then, with
-the modules switched off, all 40 trees died within 3 simulated years.
+There is also a default uncaught-exception handler. An unattended 8-hour GUI endurance run at `256x` speed
+(reaching simulated **Year 874** with over 2.62 million harvests; at 1x a simulated year takes one real hour)
+finished with `0` errors recovered and `40/40` plants alive (`0` wilting, `0` dead) with the modules on.
+Conversely, with the modules switched off, all 40 trees die within a few simulated days/years.
 
 **Life** sets tree size and **Multiplier** sets how often it branches, just like `cbonsai -L` and `-M`.
 
@@ -149,7 +150,8 @@ java -cp out ApiDemo 24 5000   # runs a 24-day API demo (5 seconds per simulated
 - JavaFX 21 (OpenJFX) API documentation, https://openjfx.io/javadoc/21/.
 - **Bonsai Empire** care guides (outdoor bonsai, juniper, pine, Japanese maple, cherry, overwintering), https://www.bonsaiempire.com/.
 - **UC IPM** (University of California Agriculture and Natural Resources) Pest Notes & home garden guides (aphids, spider mites, roses, whiteflies, tomatoes, hornworms), https://ipm.ucanr.edu/.
-- Horticultural and simulation threshold baselines were cross-checked via a structured technical consultation with **Gemini Hydrogen** (documented in [docs/ANALYSIS.md](docs/ANALYSIS.md#93-reference-consultation-gemini-hydrogen-horticultural--simulation-parameter-check)).
+- Domain practitioner interviews with **Sue Ivy** (46-year gardener, Pleasanton, CA) and **Luis Lopez** (SCU Facilities Landscaper), documented in [docs/ANALYSIS.md](docs/ANALYSIS.md#93-gardener-interviews-sue-ivy--luis-lopez).
+- Horticultural and simulation threshold baselines were cross-checked via a structured technical consultation with **Gemini Hydrogen** (documented in [docs/ANALYSIS.md](docs/ANALYSIS.md#94-reference-consultation-gemini-hydrogen-horticultural--simulation-parameter-check)).
 - Parts of this project were developed with AI coding assistance in accordance with course guidelines.
 
 ## License

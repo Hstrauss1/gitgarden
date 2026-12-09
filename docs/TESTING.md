@@ -1,10 +1,11 @@
 # Testing and Verification
 
-This document covers how the backend was checked:
+This document covers how the backend and GUI were checked:
 
 1. **Unit tests:** JUnit 5 tests of the model and the Garden Simulation API.
-2. **Real-time runs:** the API driven by a script for 24 real hours, the way the graders will test it.
+2. **Real-time & accelerated API runs:** the API driven by a script for 24 real hours (and accelerated 6-species verification runs), the way the graders will test it.
 3. **Balance check:** thousands of simulated 24-day runs to tune healing and damage.
+4. **GUI endurance run:** an 8-hour continuous real-time run at `256x` speed.
 
 How to run the API and read `log.txt` is in [API.md](API.md) and [LOG_GUIDE.md](LOG_GUIDE.md).
 
@@ -35,11 +36,11 @@ This is our evidence that survival comes from the modules and is not hard-coded.
 
 ---
 
-## 2. Real-time runs (24 real hours)
+## 2. API runs (24 real hours & 6-species verification)
 
 `ApiDemo` copies the example script in the API document. (It was called `GardenSimulator` during the runs below, and was renamed so it can't clash with a grader's script of that name.)
 1. It calls `initializeGarden()` and `getPlants()`.
-2. Every real hour it makes one or two random calls:
+2. Every simulated day (one real hour by default) it makes one or two random calls:
    - rain, from 0 up to twice a plant's daily water need;
    - a temperature from 40 to 120°F;
    - or a parasite picked from `getPlants()`.
@@ -51,10 +52,10 @@ java -cp out ApiDemo 24 3600000 <seed>
 
 A run passes when:
 - `log.txt` has no `| ERROR` lines;
-- there are 24 `END_OF_DAY` lines, each about an hour apart;
+- there are 24 `END_OF_DAY` lines, each spaced one day apart;
 - the final `getState()` report matches the log.
 
-The Mac was kept awake with `caffeinate`, and its power log (`pmset -g log`) was checked afterwards to confirm the run was continuous.
+The Mac was kept awake with `caffeinate`, and its power log (`pmset -g log`) was checked afterwards to confirm the 24-hour runs were continuous.
 
 | Run | Code | Result | Continuous? |
 |---|---|---|---|
@@ -62,8 +63,9 @@ The Mac was kept awake with `caffeinate`, and its power log (`pmset -g log`) was
 | **Nov 20-21** (seed 1120) | `831342e` | **0 errors, 24 days, 40/40 alive, 33 warnings, 0 alerts** | **Yes.** No sleep in the power log; days ended exactly an hour apart. |
 | Nov 22-23 | `jay-api` | 0 errors, 24 days, 40/40 alive, 31 warnings, 0 alerts | **No.** The Mac slept 243 times, and some days ended up to 28 minutes late. Every call still landed on the right day, because the API catches up with the clock. |
 | **Nov 23-24** (seed 1123) | `0f80f70` | **0 errors, 24 days, 40/40 alive, 24 warnings, 0 alerts** | **Yes.** No sleep in the power log; days ended exactly an hour apart. |
+| **Dec 8** (4-hour, 6-species) | final | **0 errors, 24 days, 40/40 alive, 24 warnings, 0 alerts** | **Yes.** 10 min/day (`600.0 s`) across all 6 species (`7 Juniper, 7 Cherry Blossom, 7 Japanese Maple, 7 Pine, 6 Rose, 6 Tomato`). |
 
-### The Nov 20-21 run
+### The Nov 20-21 24-hour run
 
 The script's calls hurt every species, and the modules responded each time:
 
@@ -79,9 +81,24 @@ Over the 24 days:
 - pest control found and cleared 270 infestations with 1,140 sprays;
 - the sprinklers used 1,306 L.
 
-The full report is at the end of that run's `log.txt`.
+### The Dec 8 4-hour 6-species run
 
-The runs above verified the 24-hour real-time clock, catch-up scheduling, and `log.txt` stability across two full continuous runs; the six-species garden (including Rose, Tomato, and general `"insects"` outbreaks) was then verified across 6,000+ simulated 24-day runs in the Balance Check (Section 3) and all 75 unit tests.
+A continuous 4-hour run (`03:06:46` to `07:06:47`, `dayMillis = 600000`) tested the full 6-species configuration (`7 Juniper, 7 Cherry Blossom, 7 Japanese Maple, 7 Pine, 6 Rose, 6 Tomato`) against heatwaves up to `115°F`, heavy rainstorms up to `59 mm/day`, and species-specific parasite outbreaks (`hornworms`, `aphids`, `whiteflies`, `scale insects`, `caterpillars`, `spider mites`):
+
+| Species | Final health | Lowest during the run | When and why |
+|---|---|---|---|
+| Juniper (7/7) | 100% | 94% | day 5, scale insects infestation |
+| Cherry Blossom (7/7) | 100% | 85% | day 1, heat stress (`115°F`) |
+| Japanese Maple (7/7) | 100% | 80% | day 1, heat stress (`115°F`) |
+| Pine (7/7) | 89% | 88% | day 24, root rot after `42 mm` rain |
+| Rose (6/6) | 100% | 87% | day 19, aphids infestation |
+| Tomato (6/6) | 100% | 88% | day 2, hornworms infestation |
+
+Over the 24 simulated days:
+- `0` errors and `0` alerts (all `40/40` plants survived);
+- the drains opened `353` times (`31` open at end of day 24);
+- pest control cleared `226` infestations with `930` sprays;
+- the sprinklers used `1,020 L`.
 
 ---
 
@@ -127,7 +144,27 @@ With the one or two calls a day that the API document describes, nothing dies. T
 
 ---
 
-## 4. Verification scope and limitations
+## 4. GUI endurance run (8 real hours at 256x speed)
+
+To verify long-term UI stability, memory safety, and automated subsystem coordination under heavy accelerated load, the JavaFX application (`garden.GardenApp`) was left running continuously unattended for **8 real hours (9:00 AM – 5:00 PM)** at **`256x`** simulation speed with all four automated modules enabled (`Watering`, `Heating`, `Pest control`, and `Auto-replanting`).
+
+### Recorded metrics at Year 874 (Autumn · Month 8, Day 25 · 16:30)
+
+| Metric | Value | Notes |
+|---|---|---|
+| **Simulated time elapsed** | **Year 874** (Month 8, Day 25) | Over 873 full simulated years (`314,545` simulated days) |
+| **Alive** | **40 / 40** | Zero empty beds (`Empty: 0`) and zero dead trees (`Dead: 0`) |
+| **Wilting** | **0** | Automated watering kept average soil moisture at `61%` |
+| **Errors recovered** | **0** | Zero unhandled or caught runtime exceptions across ~8 hours |
+| **Harvested** | **2,620,173** | Continuous planting, growth, and auto-harvest cycles |
+| **Trees died / replaced** | **17** | Rare intruder/pest losses cleared and replanted automatically |
+| **Cockroaches killed** | **4,471** | Automated pest control tank refilled and sprayed continuously |
+| **Water used** | **26,752,709 L** | Sensor-driven hysteresis sprinklers across all 5 pipe rows |
+| **Heating energy used** | **9,770,960.7 kWh** | Seasonal winter frost protection across 873 winters |
+
+---
+
+## 5. Verification scope and limitations
 
 - **GUI verification:** The JavaFX UI has no automated JUnit suite (to keep the core test suite runnable on a plain JDK without a display server) and was verified interactively by hand across all controls, rare events, and module toggles. Its Log tab was also checked by a standalone harness that opened the real window, confirmed live entry population, and closed cleanly.
-- **Long-duration stability:** Continuous 24-hour real-time stability was verified on the API (`Nov 20–21` and `Nov 23–24`, 0 errors), while GUI endurance was verified at `256x` speed across multiple simulated years with `Errors recovered: 0`.
+- **Long-duration stability:** Continuous 24-hour real-time stability was verified on the API (`Nov 20–21` and `Nov 23–24`, 0 errors) alongside the 4-hour 6-species run (`Dec 8`, 0 errors), while GUI endurance was verified over an 8-hour unattended run (9:00 AM – 5:00 PM) at `256x` speed reaching Year 874 with `Errors recovered: 0`.
