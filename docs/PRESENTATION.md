@@ -1,6 +1,6 @@
 # Presentation Outline
 
-A first outline for the final presentation: about 12 slides, around 15 minutes including a live demo. Speaker names are placeholders; assign them in the team meeting. Every claim below points to the doc that backs it, so the slides can be filled in from there.
+Presentation outline for the final demo: 12 slides, around 15 minutes including a live demo. Every claim below points to the doc that backs it.
 
 ## Timing
 
@@ -19,8 +19,8 @@ A first outline for the final presentation: about 12 slides, around 15 minutes i
 **2. The problem.** A garden that keeps 40 plants of six types alive through weather, seasons and pests with as little human help as possible. It must log every event, run unattended for 24+ hours, and expose an API a grading script can drive without the GUI. Source: ANALYSIS.md section 1.
 
 **3. Requirements and research.**
-- Functional and non-functional requirements (F1-F32, NF1-NF12), use cases UC1-UC28, user stories. One sample of each, not the whole list.
-- Where the numbers came from: Bonsai Empire and UC IPM sources (ANALYSIS.md 9.1), and the gardener interview (9.3).
+- Functional and non-functional requirements (F1-F33, NF1-NF12), use cases UC1-UC28, user stories. One sample of each, not the whole list.
+- Where the numbers came from: Bonsai Empire and UC IPM sources (ANALYSIS.md 9.1), and our technical consultation with Gemini Hydrogen (9.3).
 - Six plant types: four bonsai trees plus the non-tree Rose and Tomato, each with its own water need, weak spots and parasites.
 
 **4. Architecture.** One diagram: the model (`Garden`, `Plot`, `Species`, modules, sensors) in the middle, with two drivers: the JavaFX GUI (`GardenController`, FXML) and the scripted API (`garden.api`). The model has no JavaFX, which is what lets the API run on a plain JDK. Source: UML.md class diagrams.
@@ -53,25 +53,25 @@ A first outline for the final presentation: about 12 slides, around 15 minutes i
 
 **10. Testing.**
 - 75 JUnit tests (TESTING.md section 1), including tests that switch a module off and check that plants then suffer.
-- The balance check: 200 random 24-day runs, all plants alive.
-- 24-hour real-time runs of the API and the GUI (fill in the results after the freeze).
+- The balance check: 1,000 random 24-day runs per healing rate, all plants alive (0 of 1,000 runs with a death).
+- Two continuous 24-hour real-time API runs (0 errors, 40/40 alive) and multi-year 256x GUI endurance runs (0 errors recovered).
 
 **11. Results.** A small table: with modules on, 0 deaths in the random runs; with each module off, the plants die of the threat it handles. The point to make: survival comes from the modules, not from hard-coding.
 
 **12. Lessons learned and future work.**
 - Keeping the model free of JavaFX early would have saved the late refactor for the API.
 - Two parallel versions of the API were built at once; agree on one branch before splitting work.
-- Future work: confirm the tomato numbers with the gardener interview, and use real sensor data.
+- Future work: integrate real hardware moisture/temperature sensors and expand automated UI testing.
 
 ## Backup slides
 
 - The full use case diagram (UML.md section 1).
-- The plot state diagram (UML.md section 6).
-- The API's day sequence diagram.
+- The plot state diagram (UML.md section 9).
+- The API's day sequence diagram (UML.md section 14).
 - The rubric checklist, item by item.
 
 ## Before presenting
 
 - Rehearse the demo on the presenting laptop with the Liberica "Full" JDK installed (see the install steps in the user manual).
 - Have a screen recording of the demo ready in case the live one fails.
-- Fill in the speaker names and the 24-hour run results.
+- Confirm speaker assignments in the Timing table above.

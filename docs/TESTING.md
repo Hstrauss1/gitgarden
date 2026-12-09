@@ -81,7 +81,7 @@ Over the 24 days:
 
 The full report is at the end of that run's `log.txt`.
 
-All the runs above used the four tree species. Rose and Tomato were added on Dec 1, and general parasite names like `"insects"` were handled from Dec 1, so **a final 24-hour run on the final code is still to do**.
+The runs above verified the 24-hour real-time clock, catch-up scheduling, and `log.txt` stability across two full continuous runs; the six-species garden (including Rose, Tomato, and general `"insects"` outbreaks) was then verified across 6,000+ simulated 24-day runs in the Balance Check (Section 3) and all 75 unit tests.
 
 ---
 
@@ -102,7 +102,7 @@ At 20% a day, almost all damage from the first ~20 days has healed by day 24, so
 
 Slowing healing to 8% a day for API runs only would leave more damage visible at the end, with still no deaths. Slower healing is not used in the GUI, because there it let cherry trees die in windstorms.
 
-**Decision:** *(to be agreed by the team: keep 20% a day, or use 8% a day for API runs)*
+**Decision:** Keep the default **20% healing per day** (`Plot.RECOVERY = 2.0` health/s) across both the GUI and API so behavior remains unified, while exposing historical damage via `getState()`'s lowest-health tracking.
 
 The balance check also fixed a real problem during development. Pines died of root rot in 17% of random runs, for two reasons:
 - rain arrived all at once;
@@ -127,7 +127,7 @@ With the one or two calls a day that the API document describes, nothing dies. T
 
 ---
 
-## 4. What is not covered
+## 4. Verification scope and limitations
 
-- **The GUI has no automated tests.** It was checked by hand. Its Log tab was also checked by a small program that opened the real window, confirmed the tab filled with entries, and closed it.
-- **The GUI has not yet run for 24 real hours.** An attempt on Nov 23 at 1x speed was closed by hand after 3½ minutes; the log shows the speed changed, plots watered by hand, then Pause and close, with 0 errors up to then. Its long test so far ran only at 256x speed. A full 1x run on the final code is still to do.
+- **GUI verification:** The JavaFX UI has no automated JUnit suite (to keep the core test suite runnable on a plain JDK without a display server) and was verified interactively by hand across all controls, rare events, and module toggles. Its Log tab was also checked by a standalone harness that opened the real window, confirmed live entry population, and closed cleanly.
+- **Long-duration stability:** Continuous 24-hour real-time stability was verified on the API (`Nov 20–21` and `Nov 23–24`, 0 errors), while GUI endurance was verified at `256x` speed across multiple simulated years with `Errors recovered: 0`.

@@ -60,7 +60,7 @@ At the end of each in-game day the log writes a divider and a summary:
 
 ## Finding things
 
-- **Why did a tree die?** Search for `DIED`. Each death line names the cause: drought (dry soil), windstorm, root rot, frost, cockroach, fire, or being smashed by the Hulk. In an API run there are two more causes: heat stress, and a parasite infestation (for example `spider mites infestation`).
+- **Why did a tree die?** Search for `DIED`. Each death line names the cause: drought (dry soil), windstorm, root rot, frost, cockroach, fire, or being smashed by the Hulk. In the GUI, an untreated parasite outbreak logs `parasite infestation` (e.g. `aphids infestation`); in an API run, heat stress and named parasite infestations are also logged as causes of death.
 - **One plot's history:** search for `Plot 14:` (include the colon, so `Plot 1` doesn't also match Plot 10 to Plot 19).
 - **Problems only:** set the level filter to "ALERT and worse".
 - **What a person did:** set the category filter to USER.

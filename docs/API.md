@@ -163,6 +163,7 @@ scripts/test.sh               # builds everything and runs the 75 JUnit tests
 | `PlotTest` | every kind of damage, healing rate, no healing while hurt, death |
 | `WateringSystemTest` | sprinkler on/off switching, hysteresis, closed pipes, dead trees, module off |
 | `GardenSimulationAPITest` | the API rules: day length, rain and temperature resets, parasites, pest control not healing, dead types leaving `getPlants()`, bad input, a full 24-day run with no errors |
+| `PlantNeedsTest` | per-plant custom water requirements and parasite lists, proportional soil drying, GUI parasite outbreaks, and leaf-spray clearing without healing |
 
 `garden.api.BalanceCheck` (in `test/`) plays many random 24-day runs on a fake clock and reports survival and
 final health for several healing rates:

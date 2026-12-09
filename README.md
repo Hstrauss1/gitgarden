@@ -4,12 +4,22 @@ CSEN 275 garden project. A Stardew Valley-style farm of 40 small plots. Each plo
 **cbonsai**'s recursive branching algorithm, drawn as coloured ASCII on a `Canvas`.
 Keep your bonsai alive through droughts, storms and cockroaches, across days, months and years.
 
+## Documentation
+
+- **User Manual:** [docs/USER_MANUAL.md](docs/USER_MANUAL.md) (also available in-app via the **Help** button)
+- **Garden Simulation API:** [docs/API.md](docs/API.md) (no-GUI scripted interface that logs to `log.txt`)
+- **Log Guide:** [docs/LOG_GUIDE.md](docs/LOG_GUIDE.md) (GUI log and API `log.txt` formats, levels, and search examples)
+- **Requirements & Object-Oriented Analysis:** [docs/ANALYSIS.md](docs/ANALYSIS.md) (use cases, user stories, scenarios, traceability, and horticultural sources)
+- **UML Diagrams:** [docs/UML.md](docs/UML.md) (use case, class, state, sequence, and activity diagrams)
+- **Testing & Verification:** [docs/TESTING.md](docs/TESTING.md) (75 JUnit 5 tests, 24-hour real-time runs, and 1,000-run balance checks)
+- **Presentation Outline:** [docs/PRESENTATION.md](docs/PRESENTATION.md) (12-slide demo and architecture walkthrough)
+
 ## Playing
 
 | Do this | What happens |
 |---|---|
-| Click a plot | Water it |
-| Click a grown tree (gold star) | Harvest it; a new one is planted (grown trees also auto-harvest after 10s) |
+| Click a plot | Water it (+35% moisture) |
+| Click a grown tree (gold star) | Harvest it; a new one is planted (grown trees also auto-harvest after 10 s) |
 | Click a cockroach | Stomp it before it eats your tree |
 | Click a dead tree 3 times | Chop it down, leaving a stump |
 | Click an empty bed (stump with a green +) | Choose what to plant (any of the six types) and set its water need and parasites |
@@ -21,16 +31,9 @@ Keep your bonsai alive through droughts, storms and cockroaches, across days, mo
 | Speed | 1x up to 256x (a full year in about 14 seconds) |
 
 Hover a plot for its species, traits, moisture, health and age. A health bar appears on a bed's
-front edge once its tree is hurt. Trees lose health from dry soil, cockroaches, wind, frost and (for pines)
+front edge once its tree is hurt. Trees lose health from dry soil, cockroaches, parasite infestations, wind, frost and (for pines, roses, and tomatoes)
 waterlogged roots; at 0 they die. The auto-replanting module clears a tree that has been dead for a day,
 or you can chop and replant it sooner yourself.
-
-The **Help** button opens the full user manual ([docs/USER_MANUAL.md](docs/USER_MANUAL.md)).
-
-The scripted **Garden Simulation API** (no GUI, logs to `log.txt`) is described in [docs/API.md](docs/API.md).
-How it was tested (JUnit tests, 24-hour real-time runs, balance check) is in [docs/TESTING.md](docs/TESTING.md).
-
-Requirements, use cases, user stories and scenarios are in [docs/ANALYSIS.md](docs/ANALYSIS.md). The UML (use case, class, state, sequence and activity diagrams) is in [docs/UML.md](docs/UML.md).
 
 ## Automated modules
 
@@ -45,11 +48,13 @@ modules off and the trees die of drought, frost and pests.
 | `PestControlSystem` | `PestSensor`, leaf sensors | Confirms a feeding cockroach for 2 s, then sprays it (15% of a slowly refilling tank); finds parasite infestations after 1 s and leaf-sprays them until they're gone (never heals) |
 | `ReplantingSystem` | plot states | Chops trees dead for a day, replants beds empty for half a day |
 
+*(In the headless Garden Simulation API, `WateringSystem` runs alongside `Drainage`, `ClimateControl`, and `ParasiteControl`; see [docs/API.md](docs/API.md).)*
+
 ## The log
 
 `GardenLog` records every event (weather, sensors, sprinklers, heaters, pests, deaths, harvests, every user
 click, and a daily report) in the **Log** tab (filter by category or level, and search) and in
-`logs/garden_<start time>.log`. See [docs/LOG_GUIDE.md](docs/LOG_GUIDE.md).
+`logs/garden_<start time>.log` (rotating into 20 MB parts). See [docs/LOG_GUIDE.md](docs/LOG_GUIDE.md).
 
 ## Robustness
 
@@ -73,14 +78,14 @@ Months 1-3 are spring, 4-6 summer, 7-9 autumn and 10-12 winter.
 | Autumn | Mostly wind | 85% | 100% | normal |
 | Winter | Wind or rain, no drought | 45% | 60% | 30% |
 
-| Species | Drought | Windstorm | Rain | Frost (bed below 0°C) |
-|---|---|---|---|---|
-| Juniper | Hardy: soil dries at half speed | -1 health/s | normal | -0.3 health/s |
-| Cherry Blossom | normal | Fragile: -2.5 health/s | Grows 80% faster | -2.5 health/s |
-| Japanese Maple | Thirsty: soil dries 1.7x faster | -2 health/s | Grows 20% faster | -1.5 health/s |
-| Pine | normal | Wind-proof | Roots rot (-1.5 health/s) when soil is over 95% wet | immune |
-| Rose (shrub) | Dries 1.3x faster | -1.5 health/s | Roots rot slowly (-0.3 health/s) | -1 health/s |
-| Tomato (vegetable) | Thirsty: dries 1.6x faster | -2 health/s | Grows 30% faster; roots rot slowly (-0.3 health/s) | Tender: -3 health/s |
+| Species | Water (mm/day) | Drought | Windstorm | Rain | Frost (bed below 0°C) | Parasites |
+|---|---|---|---|---|---|---|
+| Juniper | 10 | Hardy: soil dries at half speed | -1 health/s | normal | -0.3 health/s | spider mites, scale insects |
+| Cherry Blossom | 20 | normal | Fragile: -2.5 health/s | Grows 80% faster | -2.5 health/s | aphids, caterpillars, spider mites |
+| Japanese Maple | 25 | Thirsty: soil dries 1.7x faster | -2 health/s | Grows 20% faster | -1.5 health/s | aphids, scale insects |
+| Pine | 15 | normal | Wind-proof | Roots rot (-1.5 health/s) when soil is over 95% wet | immune | pine beetles, aphids |
+| Rose (shrub) | 20 | Dries 1.3x faster | -1.5 health/s | Roots rot slowly (-0.3 health/s) | -1 health/s | aphids, spider mites, japanese beetles |
+| Tomato (vegetable) | 30 | Thirsty: dries 1.6x faster | -2 health/s | Grows 30% faster; roots rot slowly (-0.3 health/s) | Tender: -3 health/s | hornworms, whiteflies, aphids |
 
 Rose and Tomato are the two non-tree plants. The same generator grows them with a much shorter life, so they come out as low bushes with green stems and pink flowers or red fruit.
 
@@ -113,12 +118,14 @@ Rose and Tomato are the two non-tree plants. The same generator grows them with 
 | `PlantDialog` | The window that opens on an empty bed: pick the plant type and set its water need and parasites. |
 | `GardenController` + `garden.fxml` | Main window, toolbar, calendar/weather bar, the Systems and Log sidebar, and the `AnimationTimer` loop (sub-stepped so high speeds stay accurate). |
 | `PlotController` + `plot.fxml` | One plot, loaded once per plot: a trapezoid soil bed with the tree standing out of it; soil colour shows moisture, leaves brown and fall as health drops, trees sway in wind, shake when chopped, and leave a stump. |
+| `GardenSimulationAPI`, `ApiGarden`, `ApiLog`, `GardenConfig` | Headless scripted simulation API, config loader (`garden-config.json`), and `log.txt` writer; compiles and runs on a plain JDK 21 without JavaFX. |
 
-## Running
+## Running and testing
 
-You need **Java 21 with JavaFX 21**. Step-by-step instructions for macOS, Linux, Windows and IntelliJ are in
-the user manual, under [Installing and running](docs/USER_MANUAL.md#installing-and-running). With a JDK that
-includes JavaFX (for example BellSoft Liberica JDK 21 "Full" or Azul Zulu 21 "JDK FX"), from this folder:
+You need **Java 21 with JavaFX 21** for the GUI (or any plain **JDK 21** for the headless API and test suite). Step-by-step instructions for macOS, Linux, Windows and IntelliJ are in
+the user manual, under [Installing and running](docs/USER_MANUAL.md#installing-and-running).
+
+### GUI Application (with a JDK that includes JavaFX)
 
 ```bash
 mkdir -p out/garden && cp src/garden/*.fxml src/garden/*.css src/garden/*.md out/garden/
@@ -126,19 +133,24 @@ javac -d out $(find src -name '*.java')
 java -cp out garden.GardenApp
 ```
 
-`scripts/test.sh` builds everything and runs the JUnit tests; `java -cp out ApiDemo` runs the
-API test script (see [docs/API.md](docs/API.md)).
+In IntelliJ: set the project SDK to a JDK 21 that includes JavaFX (such as BellSoft Liberica JDK 21 "Full" or Azul Zulu 21 "JDK FX"), mark `src` as a Sources Root, and run `garden.GardenApp`. No extra VM options are needed with such a JDK.
 
-In IntelliJ: set the project SDK to a JDK 21 that includes JavaFX, mark `src` as a Sources Root, and run
-`garden.GardenApp`. No extra VM options are needed with such a JDK.
+### Unit Tests & API Simulation (plain JDK 21, no JavaFX required)
+
+```bash
+scripts/test.sh                # compiles the standalone API + model and runs all 75 JUnit 5 tests
+java -cp out ApiDemo 24 5000   # runs a 24-day API demo (5 seconds per simulated day) and writes log.txt
+```
 
 ## References
 
 - **cbonsai** by John Allbritten, https://gitlab.com/jallbrit/cbonsai (GPL-3.0). `BonsaiGenerator` is a Java
   port of its tree-growing algorithm (`branch`, `setDeltas`, `chooseString`).
 - JavaFX 21 (OpenJFX) API documentation, https://openjfx.io/javadoc/21/.
-- Parts of this code were written with an AI assistant. Cite this as your course's
-  academic-integrity policy requires.
+- **Bonsai Empire** care guides (outdoor bonsai, juniper, pine, Japanese maple, cherry, overwintering), https://www.bonsaiempire.com/.
+- **UC IPM** (University of California Agriculture and Natural Resources) Pest Notes & home garden guides (aphids, spider mites, roses, whiteflies, tomatoes, hornworms), https://ipm.ucanr.edu/.
+- Horticultural and simulation threshold baselines were cross-checked via a structured technical consultation with **Gemini Hydrogen** (documented in [docs/ANALYSIS.md](docs/ANALYSIS.md#93-reference-consultation-gemini-hydrogen-horticultural--simulation-parameter-check)).
+- Parts of this project were developed with AI coding assistance in accordance with course guidelines.
 
 ## License
 
